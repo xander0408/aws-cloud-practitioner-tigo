@@ -41,7 +41,7 @@ Para tener cuentas centralizadas y el **Panel de usuarios** del administrador, c
    ```sql
    update public.profiles set role = 'admin' where email = 'tu-correo@empresa.com';
    ```
-7. Cierra sesión y vuelve a entrar: verás **Panel de usuarios** en el menú, con el avance de cada usuario y exportación a CSV.
+7. Cierra sesión y vuelve a entrar: verás **Panel de usuarios** en el menú, con el avance de cada usuario y la descarga de un **informe PDF** (gráficas, porcentajes, detalle por usuario e historial de simulacros).
 
 Las políticas de seguridad (RLS) garantizan que cada usuario solo puede leer y modificar su propio progreso, que nadie puede asignarse el rol de administrador desde la web y que solo los administradores pueden ver a todos los usuarios.
 

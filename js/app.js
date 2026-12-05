@@ -1011,7 +1011,7 @@
     shell('admin', `
       <div class="page-head">
         <div><span class="eyebrow">Administración</span><h1>Panel de usuarios</h1><p class="muted">Seguimiento del avance de cada cliente en su ruta de certificación.</p></div>
-        <button class="btn btn-ghost" id="csv">${icon('download')} Exportar CSV</button>
+        <button class="btn btn-primary" id="pdf">${icon('download')} Descargar informe PDF</button>
       </div>
       <div class="stats">
         <div class="stat">${icon('users')}<div><strong>${users.length}</strong><small>Usuarios registrados</small></div></div>
@@ -1030,9 +1030,12 @@
         </table></div>
       </section>`);
 
-    const renderRows = (q) => {
+    const filtered = (q) => {
       const term = q.trim().toLowerCase();
-      const list = rows.filter(({ u }) => !term || [u.name, u.email, u.company].some(v => (v || '').toLowerCase().includes(term)));
+      return rows.filter(({ u }) => !term || [u.name, u.email, u.company].some(v => (v || '').toLowerCase().includes(term)));
+    };
+    const renderRows = (q) => {
+      const list = filtered(q);
       $('#rows').innerHTML = list.length ? list.map(({ u, m }) => {
         const [label, cls] = readinessLabel(m.readiness);
         return `
@@ -1052,20 +1055,223 @@
     renderRows('');
     $('#q').oninput = (e) => renderRows(e.target.value);
 
-    $('#csv').onclick = () => {
-      const head = ['Nombre', 'Correo', 'Empresa', 'Registro', 'Última actividad', 'Lecciones', 'Quizzes', 'Simulacros', 'Mejor puntaje', 'Preparación %', ...DOMAINS.map(d => `Precisión D${d.id} %`)];
-      const cell = (v) => `"${String(v).replace(/"/g, '""')}"`;
-      const lines = rows.map(({ u, m }) => [
-        u.name, u.email, u.company, fmtDate(u.createdAt), fmtDate(u.lastActive), m.lessonsDone, u.quizzes.length, u.exams.length, m.bestScore, m.readiness,
-        ...DOMAINS.map(d => pct(u.stats[d.id].c, u.stats[d.id].t))
-      ].map(cell).join(','));
-      const blob = new Blob(['\ufeff' + [head.map(cell).join(','), ...lines].join('\r\n')], { type: 'text/csv;charset=utf-8' });
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = `usuarios-clf-c02-${new Date().toISOString().slice(0, 10)}.csv`;
-      a.click();
-      URL.revokeObjectURL(a.href);
+    $('#pdf').onclick = async (e) => {
+      const btn = e.currentTarget;
+      const term = $('#q').value.trim();
+      const list = filtered(term);
+      if (!list.length) return toast('No hay usuarios para incluir en el informe.', 'info');
+      btn.disabled = true;
+      try {
+        await adminReport(list, term);
+        toast('Informe descargado.');
+      } catch (err) {
+        toast(err.message || 'No se pudo generar el informe.', 'info');
+      } finally {
+        btn.disabled = false;
+      }
     };
+  }
+
+  const loadScript = (src) => new Promise((resolve, reject) => {
+    const s = document.createElement('script');
+    s.src = src;
+    s.onload = resolve;
+    s.onerror = () => reject(new Error('No se pudo cargar el generador de PDF. Revisa tu conexión.'));
+    document.head.appendChild(s);
+  });
+
+  const svgToPng = (src, w, h) => new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () => {
+      const c = document.createElement('canvas');
+      c.width = w * 4; c.height = h * 4;
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      resolve(c.toDataURL('image/png'));
+    };
+    img.onerror = () => resolve(null);
+    img.src = src;
+  });
+
+  async function adminReport(list, term) {
+    if (!window.jspdf) await loadScript('https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js');
+    if (!window.jspdf.jsPDF.API.autoTable) await loadScript('https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.4/dist/jspdf.plugin.autotable.min.js');
+    const [tigoLogo, awsLogo] = await Promise.all([svgToPng('assets/tigo-business-logo.svg', 140, 44), svgToPng('assets/aws-logo.svg', 304, 182)]);
+
+    const doc = new window.jspdf.jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
+    const W = 297, H = 210, M = 14;
+    const C = {
+      tigo: [0, 55, 125], cyan: [0, 200, 255], aws: [255, 153, 0], ink: [35, 47, 62], muted: [100, 116, 139],
+      line: [226, 232, 240], soft: [244, 247, 251], ok: [43, 182, 115], bad: [220, 38, 38], track: [233, 238, 245]
+    };
+    const LEVEL_COLOR = { ok: C.ok, aws: C.aws, tigo: C.tigo, muted: C.muted };
+    const now = new Date();
+    const stamp = now.toLocaleDateString('es', { day: 'numeric', month: 'long', year: 'numeric' }) + ', ' + now.toLocaleTimeString('es', { hour: '2-digit', minute: '2-digit' });
+    const rows = [...list].sort((a, b) => b.m.readiness - a.m.readiness || a.u.name.localeCompare(b.u.name));
+    const n = rows.length;
+    const share = (k) => n ? Math.round(k / n * 100) : 0;
+    const text = (s, x, y, { size = 9, color = C.ink, bold = false, align = 'left' } = {}) => {
+      doc.setFont('helvetica', bold ? 'bold' : 'normal');
+      doc.setFontSize(size);
+      doc.setTextColor(...color);
+      doc.text(String(s), x, y, { align });
+    };
+
+    // Encabezado
+    if (tigoLogo) doc.addImage(tigoLogo, 'PNG', M, 10, 35, 11);
+    if (awsLogo) doc.addImage(awsLogo, 'PNG', M + 41, 9.5, 20, 12);
+    text('Informe de avance', W - M, 15.5, { size: 17, bold: true, color: C.tigo, align: 'right' });
+    text('Generado el ' + stamp, W - M, 21, { size: 8.5, color: C.muted, align: 'right' });
+    doc.setFillColor(...C.tigo); doc.rect(M, 25, W - 2 * M - 40, 1.2, 'F');
+    doc.setFillColor(...C.aws); doc.rect(W - M - 40, 25, 40, 1.2, 'F');
+    text('Academia Cloud Practitioner | Seguimiento de usuarios', M, 35, { size: 13, bold: true });
+    text(`${n} ${n === 1 ? 'usuario incluido' : 'usuarios incluidos'}${term ? ` | Filtro aplicado: "${term}"` : ''} | Examen AWS Certified Cloud Practitioner CLF-C02`, M, 41, { size: 8.5, color: C.muted });
+
+    // Indicadores
+    const active7 = rows.filter(r => Date.now() - r.u.lastActive < 7 * 86400000).length;
+    const avgReady = n ? Math.round(rows.reduce((a, r) => a + r.m.readiness, 0) / n) : 0;
+    const passedAny = rows.filter(r => r.m.fullExams.some(e => e.passed)).length;
+    const kpis = [
+      [String(n), 'Usuarios registrados', C.tigo],
+      [`${active7} (${share(active7)}%)`, 'Activos en los últimos 7 días', C.cyan],
+      [`${avgReady}%`, 'Preparación promedio', C.aws],
+      [`${passedAny} (${share(passedAny)}%)`, 'Aprobaron un simulacro completo', C.ok]
+    ];
+    const kw = (W - 2 * M - 3 * 6) / 4;
+    kpis.forEach(([v, label, color], i) => {
+      const x = M + i * (kw + 6);
+      doc.setFillColor(...C.soft); doc.roundedRect(x, 46, kw, 22, 2, 2, 'F');
+      doc.setFillColor(...color); doc.rect(x, 46, 1.6, 22, 'F');
+      text(v, x + 7, 57, { size: 17, bold: true });
+      text(label, x + 7, 63.5, { size: 8.5, color: C.muted });
+    });
+
+    // Gráficas
+    const panel = (x, y, w, h, title, items, note) => {
+      doc.setDrawColor(...C.line); doc.setLineWidth(0.3); doc.roundedRect(x, y, w, h, 2, 2, 'S');
+      text(title, x + 5, y + 8, { size: 10.5, bold: true, color: C.tigo });
+      const labelW = 58, valueW = 24;
+      const trackX = x + 5 + labelW, trackW = w - 10 - labelW - valueW;
+      const rowH = Math.min(9, (h - 14 - (note ? 6 : 0)) / items.length);
+      items.forEach((it, i) => {
+        const cy = y + 15 + i * rowH + rowH / 2;
+        text(it.label, x + 5, cy + 1.2, { size: 8.2 });
+        doc.setFillColor(...C.track); doc.roundedRect(trackX, cy - 2, trackW, 4, 1, 1, 'F');
+        if (it.value > 0) { doc.setFillColor(...it.color); doc.roundedRect(trackX, cy - 2, Math.max(2, trackW * it.value / 100), 4, 1, 1, 'F'); }
+        text(it.text, x + w - 5, cy + 1.2, { size: 8.2, bold: true, align: 'right' });
+      });
+      if (note) text(note, x + 5, y + h - 4, { size: 7.5, color: C.muted });
+    };
+    const pw = (W - 2 * M - 6) / 2, ph = 61, py1 = 74, py2 = py1 + ph + 5;
+
+    const levels = [['Listo para certificarte', 'ok'], ['Casi listo', 'aws'], ['En progreso', 'tigo'], ['Iniciando el camino', 'muted']];
+    panel(M, py1, pw, ph, 'Usuarios por nivel de preparación', levels.map(([label, cls]) => {
+      const k = rows.filter(r => readinessLabel(r.m.readiness)[1] === cls).length;
+      return { label, value: share(k), text: `${k} (${share(k)}%)`, color: LEVEL_COLOR[cls] };
+    }), 'Listo: 85% o más | Casi listo: 70% a 84% | En progreso: 40% a 69% | Iniciando: menos de 40%');
+
+    panel(M + pw + 6, py1, pw, ph, 'Precisión promedio por dominio', DOMAINS.map(d => {
+      const c = rows.reduce((a, r) => a + r.u.stats[d.id].c, 0), t = rows.reduce((a, r) => a + r.u.stats[d.id].t, 0);
+      const v = pct(c, t);
+      return { label: `D${d.id} ${d.name}`, value: v, text: t ? `${v}%` : 'Sin datos', color: v >= 70 ? C.ok : v >= 50 ? C.aws : C.bad };
+    }), 'Porcentaje de respuestas correctas en quizzes y simulacros de todos los usuarios.');
+
+    panel(M, py2, pw, ph, 'Avance en la ruta de certificación', rows[0] ? rows[0].m.steps.slice(0, 5).map((s, i) => {
+      const k = rows.filter(r => r.m.steps[i].done).length;
+      return { label: `${i + 1}. ${s.title}`, value: share(k), text: `${k} (${share(k)}%)`, color: C.tigo };
+    }) : [], 'Usuarios que completaron cada etapa de la ruta.');
+
+    const fullStats = FULL_TYPES.map(t => {
+      const tried = rows.filter(r => r.u.exams.some(e => e.type === t));
+      return {
+        tried: tried.length,
+        ok: tried.filter(r => r.m.bestOf(t) >= PASS).length,
+        avg: tried.length ? Math.round(tried.reduce((a, r) => a + r.m.bestOf(t), 0) / tried.length) : 0
+      };
+    });
+    panel(M + pw + 6, py2, pw, ph, 'Aprobados en simulacros completos', fullStats.map((s, i) => ({
+      label: `Simulacro ${i + 1} (${s.tried} ${s.tried === 1 ? 'lo presentó' : 'lo presentaron'})`, value: share(s.ok), text: `${s.ok} (${share(s.ok)}%)`, color: C.aws
+    })), 'Mejor puntaje promedio: ' + fullStats.map((s, i) => `S${i + 1} ${s.tried ? s.avg : '-'}`).join(' | ') + '. Aprobación: 700.');
+
+    // Detalle por usuario
+    const levelOf = (r) => readinessLabel(r)[1];
+    const domCell = (u, d) => u.stats[d].t ? pct(u.stats[d].c, u.stats[d].t) + '%' : '-';
+    doc.addPage();
+    text('Detalle por usuario', M, 30, { size: 13, bold: true });
+    text('Ordenado de mayor a menor preparación. Precisión por dominio: D1 Conceptos | D2 Seguridad | D3 Tecnología | D4 Facturación.', M, 35.5, { size: 8.5, color: C.muted });
+    const READY_COL = 7;
+    doc.autoTable({
+      startY: 40,
+      margin: { top: 28, bottom: 18, left: M, right: M },
+      head: [['#', 'Usuario', 'Empresa', 'Lecciones', 'Quizzes', 'Simulacros', 'Mejor puntaje', 'Preparación', 'Nivel', 'D1', 'D2', 'D3', 'D4', 'Última actividad']],
+      body: rows.map(({ u, m }, i) => [
+        i + 1, `${u.name}\n${u.email}`, u.company || '-', `${m.lessonsDone}/${LESSONS.length}`, u.quizzes.length, u.exams.length,
+        m.bestScore || '-', `${m.readiness}%`, readinessLabel(m.readiness)[0], ...DOMAINS.map(d => domCell(u, d.id)), fmtDate(u.lastActive)
+      ]),
+      theme: 'grid',
+      styles: { font: 'helvetica', fontSize: 8, cellPadding: 2, textColor: C.ink, lineColor: C.line, lineWidth: 0.2, valign: 'middle' },
+      headStyles: { fillColor: C.tigo, textColor: 255, fontStyle: 'bold', halign: 'center' },
+      alternateRowStyles: { fillColor: [248, 250, 252] },
+      columnStyles: {
+        0: { halign: 'center', cellWidth: 8 }, 1: { cellWidth: 52 }, 2: { cellWidth: 30 },
+        3: { halign: 'center' }, 4: { halign: 'center' }, 5: { halign: 'center' }, 6: { halign: 'center', fontStyle: 'bold' },
+        7: { cellWidth: 30 }, 8: { cellWidth: 30, fontStyle: 'bold' },
+        9: { halign: 'center' }, 10: { halign: 'center' }, 11: { halign: 'center' }, 12: { halign: 'center' }, 13: { halign: 'center', cellWidth: 24 }
+      },
+      didParseCell: (h) => {
+        if (h.section !== 'body') return;
+        const r = rows[h.row.index];
+        if (h.column.index === 8) h.cell.styles.textColor = LEVEL_COLOR[levelOf(r.m.readiness)];
+        if (h.column.index >= 9 && h.column.index <= 12) {
+          const s = r.u.stats[h.column.index - 8];
+          if (s.t) { const v = pct(s.c, s.t); h.cell.styles.textColor = v >= 70 ? C.ok : v >= 50 ? [196, 120, 0] : C.bad; }
+        }
+      },
+      didDrawCell: (h) => {
+        if (h.section !== 'body' || h.column.index !== READY_COL) return;
+        const v = rows[h.row.index].m.readiness;
+        const bx = h.cell.x + 12, bw = h.cell.width - 15, by = h.cell.y + h.cell.height / 2 - 1.4;
+        doc.setFillColor(...C.track); doc.roundedRect(bx, by, bw, 2.8, 1, 1, 'F');
+        if (v > 0) { doc.setFillColor(...LEVEL_COLOR[levelOf(v)]); doc.roundedRect(bx, by, Math.max(1.5, bw * v / 100), 2.8, 1, 1, 'F'); }
+      }
+    });
+
+    // Historial de simulacros
+    const attempts = rows.flatMap(({ u }) => u.exams.map(e => ({ u, e }))).sort((a, b) => a.u.name.localeCompare(b.u.name) || a.e.date - b.e.date);
+    if (attempts.length) {
+      let y = doc.lastAutoTable.finalY + 14;
+      if (y > H - 50) { doc.addPage(); y = 30; }
+      text('Historial de simulacros', M, y, { size: 13, bold: true });
+      text('Todos los intentos registrados, agrupados por usuario y en orden cronológico.', M, y + 5.5, { size: 8.5, color: C.muted });
+      doc.autoTable({
+        startY: y + 10,
+        margin: { top: 28, bottom: 18, left: M, right: M },
+        head: [['Usuario', 'Simulacro', 'Fecha', 'Correctas', 'Precisión', 'Puntaje', 'Resultado']],
+        body: attempts.map(({ u, e }) => [u.name, e.title, fmtDate(e.date), `${e.correct}/${e.total}`, `${pct(e.correct, e.total)}%`, e.scaled, e.passed ? 'Aprobado' : 'No aprobado']),
+        theme: 'grid',
+        styles: { font: 'helvetica', fontSize: 8, cellPadding: 2, textColor: C.ink, lineColor: C.line, lineWidth: 0.2 },
+        headStyles: { fillColor: C.tigo, textColor: 255, fontStyle: 'bold', halign: 'center' },
+        alternateRowStyles: { fillColor: [248, 250, 252] },
+        columnStyles: { 2: { halign: 'center' }, 3: { halign: 'center' }, 4: { halign: 'center' }, 5: { halign: 'center', fontStyle: 'bold' }, 6: { halign: 'center', fontStyle: 'bold' } },
+        didParseCell: (h) => { if (h.section === 'body' && h.column.index === 6) h.cell.styles.textColor = attempts[h.row.index].e.passed ? C.ok : C.bad; }
+      });
+    }
+
+    // Encabezado reducido y pie de página
+    const pages = doc.getNumberOfPages();
+    for (let p = 1; p <= pages; p++) {
+      doc.setPage(p);
+      if (p > 1) {
+        if (tigoLogo) doc.addImage(tigoLogo, 'PNG', M, 9, 25, 7.9);
+        if (awsLogo) doc.addImage(awsLogo, 'PNG', M + 29, 8.6, 14, 8.4);
+        text('Informe de avance | Academia Cloud Practitioner', W - M, 14.5, { size: 9, bold: true, color: C.tigo, align: 'right' });
+        doc.setDrawColor(...C.line); doc.setLineWidth(0.3); doc.line(M, 20, W - M, 20);
+      }
+      doc.setDrawColor(...C.line); doc.setLineWidth(0.3); doc.line(M, H - 12, W - M, H - 12);
+      text('Academia Cloud Practitioner | Tigo Business', M, H - 7, { size: 7.5, color: C.muted });
+      text(`Página ${p} de ${pages}`, W - M, H - 7, { size: 7.5, color: C.muted, align: 'right' });
+    }
+
+    doc.save(`informe-academia-clf-c02-${now.toISOString().slice(0, 10)}.pdf`);
   }
 
   function adminDetail(u) {

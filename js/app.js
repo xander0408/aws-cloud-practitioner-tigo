@@ -60,7 +60,9 @@
     info: '<circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/>',
     bulb: '<path d="M9 18h6M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2z"/>',
     grid: '<rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/>',
-    route: '<circle cx="6" cy="19" r="3"/><path d="M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15"/><circle cx="18" cy="5" r="3"/>'
+    route: '<circle cx="6" cy="19" r="3"/><path d="M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15"/><circle cx="18" cy="5" r="3"/>',
+    users: '<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>',
+    search: '<circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/>'
   };
   const icon = (n, cls = '') => `<svg class="ic ${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[n]}</svg>`;
 
@@ -172,6 +174,7 @@
         <aside class="sidebar">
           <nav>
             ${NAV.map(([r, ic, label]) => `<a href="#/${r}" class="${active === r ? 'active' : ''}">${icon(ic)}<span>${label}</span></a>`).join('')}
+            ${Store.isAdmin() ? `<span class="nav-sep">Administración</span><a href="#/admin" class="${active === 'admin' ? 'active' : ''}">${icon('users')}<span>Panel de usuarios</span></a>` : ''}
           </nav>
           <div class="sidebar-card">
             <img src="assets/aws-logo.svg" alt="" class="side-aws">
@@ -187,7 +190,7 @@
       </footer>`;
     $('#logout').onclick = async () => {
       if (await modal({ title: 'Cerrar sesión', body: '<p>¿Deseas salir de la plataforma? Tu progreso queda guardado.</p>', confirm: 'Salir' })) {
-        Store.logout(); location.hash = '#/login';
+        await Store.logout(); location.hash = '#/login';
       }
     };
     $('.menu-btn').onclick = () => document.body.classList.toggle('nav-open');
@@ -247,12 +250,18 @@
       if (!isLogin && !f.name.trim()) return (err.textContent = 'Ingresa tu nombre.');
       if (!/^\S+@\S+\.\S+$/.test(f.email)) return (err.textContent = 'Ingresa un correo válido.');
       if ((f.password || '').length < 6) return (err.textContent = 'La contraseña debe tener al menos 6 caracteres.');
+      const btn = e.target.querySelector('button[type=submit]');
+      btn.disabled = true;
       try {
         if (isLogin) await Store.login(f.email, f.password);
         else await Store.register(f);
         location.hash = '#/inicio';
         if (!isLogin) setTimeout(() => toast('¡Bienvenido! Tu ruta de certificación está lista.'), 300);
-      } catch (ex) { err.textContent = ex.message; }
+      } catch (ex) {
+        err.classList.toggle('info', !!ex.info);
+        err.textContent = ex.message;
+        btn.disabled = false;
+      }
     };
   }
 
@@ -578,7 +587,7 @@
       </section>`);
   }
 
-  function examTable(u) {
+  function examTable(u, links = true) {
     return `
       <div class="table-wrap"><table class="tbl">
         <thead><tr><th>Fecha</th><th>Tipo</th><th>Correctas</th><th>Puntaje</th><th>Resultado</th><th></th></tr></thead>
@@ -590,7 +599,7 @@
               <td>${e.correct}/${e.total}</td>
               <td><strong>${e.scaled}</strong></td>
               <td><span class="pill pill-${e.passed ? 'ok' : 'bad'}">${e.passed ? 'Aprobado' : 'No aprobado'}</span></td>
-              <td><a href="#/resultado/${i}" class="small-link">Ver detalle</a></td>
+              <td>${links ? `<a href="#/resultado/${i}" class="small-link">Ver detalle</a>` : `${DOMAINS.map(d => `D${d.id} ${pct(e.byDomain[d.id].c, e.byDomain[d.id].t)}%`).join(' · ')}`}</td>
             </tr>`).join('')}
         </tbody>
       </table></div>`;
@@ -945,6 +954,125 @@
       </div>`);
   }
 
+  /* ───────── Administración ───────── */
+  const daysAgo = (ts) => { const d = Math.floor((Date.now() - ts) / 86400000); return d <= 0 ? 'Hoy' : d === 1 ? 'Ayer' : `Hace ${d} días`; };
+
+  async function viewAdmin(id) {
+    if (!Store.isAdmin()) return (location.hash = '#/inicio');
+    shell('admin', `<div class="card empty">${icon('users')}<h2>Cargando usuarios…</h2></div>`);
+    let users;
+    const hash = location.hash;
+    try {
+      users = await Store.listUsers();
+      if (location.hash !== hash) return;
+    } catch (e) {
+      shell('admin', `<div class="card empty">${icon('info')}<h2>No se pudo cargar la información</h2><p class="muted">${esc(e.message)}</p></div>`);
+      return;
+    }
+    if (id) return adminDetail(users.find(u => u.id === id));
+
+    const rows = users.map(u => ({ u, m: metrics(u) }));
+    const active7 = users.filter(u => Date.now() - u.lastActive < 7 * 86400000).length;
+    const avgReady = rows.length ? Math.round(rows.reduce((a, r) => a + r.m.readiness, 0) / rows.length) : 0;
+    const passed = rows.filter(r => r.m.fullExams.some(e => e.passed)).length;
+
+    shell('admin', `
+      <div class="page-head">
+        <div><span class="eyebrow">Administración</span><h1>Panel de usuarios</h1><p class="muted">Seguimiento del avance de cada cliente en su ruta de certificación.</p></div>
+        <button class="btn btn-ghost" id="csv">${icon('download')} Exportar CSV</button>
+      </div>
+      <div class="stats">
+        <div class="stat">${icon('users')}<div><strong>${users.length}</strong><small>Usuarios registrados</small></div></div>
+        <div class="stat">${icon('clock')}<div><strong>${active7}</strong><small>Activos últimos 7 días</small></div></div>
+        <div class="stat">${icon('target')}<div><strong>${avgReady}%</strong><small>Preparación promedio</small></div></div>
+        <div class="stat">${icon('trophy')}<div><strong>${passed}</strong><small>Aprobaron un simulacro completo</small></div></div>
+      </div>
+      <section class="card">
+        <div class="card-head">
+          <h2>${icon('users')} Usuarios</h2>
+          <label class="search">${icon('search')}<input id="q" type="search" placeholder="Buscar usuario o empresa"></label>
+        </div>
+        <div class="table-wrap"><table class="tbl admin-tbl">
+          <thead><tr><th>Usuario</th><th>Empresa</th><th>Lecciones</th><th>Quizzes</th><th>Simulacros</th><th>Mejor puntaje</th><th>Preparación</th><th>Última actividad</th></tr></thead>
+          <tbody id="rows"></tbody>
+        </table></div>
+      </section>`);
+
+    const renderRows = (q) => {
+      const term = q.trim().toLowerCase();
+      const list = rows.filter(({ u }) => !term || [u.name, u.email, u.company].some(v => (v || '').toLowerCase().includes(term)));
+      $('#rows').innerHTML = list.length ? list.map(({ u, m }) => {
+        const [label, cls] = readinessLabel(m.readiness);
+        return `
+          <tr class="clickable" data-id="${u.id}">
+            <td><strong>${esc(u.name)}</strong>${u.role === 'admin' ? ' <span class="pill pill-tigo">Admin</span>' : ''}<br><small class="muted">${esc(u.email)}</small></td>
+            <td>${esc(u.company || '—')}</td>
+            <td>${m.lessonsDone}/${LESSONS.length}</td>
+            <td>${u.quizzes.length}</td>
+            <td>${u.exams.length}</td>
+            <td>${m.bestScore ? `<strong>${m.bestScore}</strong>` : '—'}</td>
+            <td><span class="pill pill-${cls}" title="${label}">${m.readiness}%</span></td>
+            <td>${daysAgo(u.lastActive)}</td>
+          </tr>`;
+      }).join('') : '<tr><td colspan="8" class="muted">Sin resultados.</td></tr>';
+      $$('#rows tr[data-id]').forEach(tr => tr.onclick = () => { location.hash = '#/admin/' + tr.dataset.id; });
+    };
+    renderRows('');
+    $('#q').oninput = (e) => renderRows(e.target.value);
+
+    $('#csv').onclick = () => {
+      const head = ['Nombre', 'Correo', 'Empresa', 'Registro', 'Última actividad', 'Lecciones', 'Quizzes', 'Simulacros', 'Mejor puntaje', 'Preparación %', ...DOMAINS.map(d => `Precisión D${d.id} %`)];
+      const cell = (v) => `"${String(v).replace(/"/g, '""')}"`;
+      const lines = rows.map(({ u, m }) => [
+        u.name, u.email, u.company, fmtDate(u.createdAt), fmtDate(u.lastActive), m.lessonsDone, u.quizzes.length, u.exams.length, m.bestScore, m.readiness,
+        ...DOMAINS.map(d => pct(u.stats[d.id].c, u.stats[d.id].t))
+      ].map(cell).join(','));
+      const blob = new Blob(['\ufeff' + [head.map(cell).join(','), ...lines].join('\r\n')], { type: 'text/csv;charset=utf-8' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `usuarios-clf-c02-${new Date().toISOString().slice(0, 10)}.csv`;
+      a.click();
+      URL.revokeObjectURL(a.href);
+    };
+  }
+
+  function adminDetail(u) {
+    if (!u) return (location.hash = '#/admin');
+    const m = metrics(u);
+    const [label, cls] = readinessLabel(m.readiness);
+    shell('admin', `
+      <nav class="crumbs"><a href="#/admin">Panel de usuarios</a> ${icon('right')} <span>${esc(u.name)}</span></nav>
+      <section class="card admin-profile">
+        <div class="avatar lg">${esc(u.name.split(/\s+/).map(p => p[0]).slice(0, 2).join('').toUpperCase())}</div>
+        <div class="grow">
+          <h1>${esc(u.name)}</h1>
+          <p class="muted">${esc(u.email)}${u.company ? ' · ' + esc(u.company) : ''}</p>
+          <p class="muted">Registrado el ${fmtDate(u.createdAt)} · Última actividad: ${daysAgo(u.lastActive)}</p>
+        </div>
+        <div class="hero-ring plain">${ring(m.readiness, 120, 12)}<span class="pill pill-${cls}">${label}</span></div>
+      </section>
+      <div class="stats">
+        <div class="stat">${icon('book')}<div><strong>${m.lessonsDone}/${LESSONS.length}</strong><small>Lecciones completadas</small></div></div>
+        <div class="stat">${icon('quiz')}<div><strong>${u.quizzes.length}</strong><small>Quizzes realizados</small></div></div>
+        <div class="stat">${icon('clock')}<div><strong>${u.exams.length}</strong><small>Simulacros realizados</small></div></div>
+        <div class="stat">${icon('trophy')}<div><strong>${m.bestScore || '—'}</strong><small>Mejor puntaje</small></div></div>
+      </div>
+      <div class="grid-2">
+        <section class="card">
+          <div class="card-head"><h2>${icon('route')} Ruta de certificación</h2></div>
+          <ol class="roadmap compact">
+            ${m.steps.map((s, i) => `<li class="${s.done ? 'done' : i === m.currentStep ? 'current' : ''}"><div class="rm-dot">${s.done ? icon('check') : i + 1}</div><div class="rm-body"><strong>${esc(s.title)}</strong><p>${esc(s.desc)}</p></div></li>`).join('')}
+          </ol>
+        </section>
+        <section class="card">
+          <div class="card-head"><h2>${icon('grid')} Precisión por dominio</h2></div>
+          ${DOMAINS.map(d => { const s = u.stats[d.id]; return `<div class="dom-result"><div class="domain-top"><strong>D${d.id}. ${esc(d.name)}</strong><span>${s.c}/${s.t} · ${pct(s.c, s.t)}%</span></div>${bar(pct(s.c, s.t), d.color)}</div>`; }).join('')}
+        </section>
+      </div>
+      <section class="card"><div class="card-head"><h2>${icon('chart')} Evolución en simulacros</h2></div>${chart(u.exams)}</section>
+      <section class="card"><div class="card-head"><h2>${icon('clock')} Historial de simulacros</h2></div>${u.exams.length ? examTable(u, false) : '<p class="muted">Aún no ha realizado simulacros.</p>'}</section>`);
+  }
+
   /* ───────── Router ───────── */
   function router() {
     if (cleanup) { cleanup(); cleanup = null; }
@@ -966,10 +1094,17 @@
       case 'resultado': return viewResult(param);
       case 'progreso': return viewProgress();
       case 'recursos': return viewResources();
+      case 'admin': return viewAdmin(param);
       default: location.hash = '#/inicio';
     }
   }
 
-  window.addEventListener('hashchange', router);
-  router();
+  Store.onSyncError(() => toast('No se pudo guardar tu progreso en la nube. Revisa tu conexión.', 'info'));
+  app.innerHTML = '<div class="boot"><img src="assets/tigo-business-logo.svg" alt="Tigo Business"><span class="brand-sep"></span><img src="assets/aws-logo.svg" alt="AWS"></div>';
+  Store.init()
+    .catch(e => setTimeout(() => toast(e.message, 'info'), 300))
+    .finally(() => {
+      window.addEventListener('hashchange', router);
+      router();
+    });
 })();

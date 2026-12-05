@@ -374,6 +374,27 @@ small { font-size: .8rem; }
 .tigo-cta .tips { list-style: disc; padding-left: 1.2rem; display: block; color: var(--muted); }
 .tigo-cta .tips li { display: list-item; margin-bottom: .4rem; }
 
+/* ───────── Administración ───────── */
+.nav-sep { margin: 1rem .9rem .35rem; font-size: .7rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.search { display: flex; align-items: center; gap: .5rem; padding: .5rem .8rem; border: 1px solid var(--line); border-radius: 10px; background: #FAFBFD; min-width: 280px; }
+.search .ic { color: var(--muted); }
+.search input { border: 0; outline: none; background: transparent; font: inherit; flex: 1; }
+.admin-tbl tr.clickable { cursor: pointer; transition: background .12s; }
+.admin-tbl tr.clickable:hover td { background: #F5F9FE; }
+.admin-tbl td { vertical-align: middle; }
+.admin-profile { display: flex; align-items: center; gap: 1.5rem; flex-wrap: wrap; }
+.admin-profile h1 { margin-bottom: .2rem; }
+.admin-profile p { margin: 0 0 .2rem; }
+.avatar.lg { width: 72px; height: 72px; font-size: 1.5rem; }
+.hero-ring.plain { background: transparent; padding: 0; }
+.roadmap.compact li { padding-bottom: .8rem; }
+.roadmap.compact li.current .rm-body { padding: .5rem .8rem; }
+.boot { min-height: 100vh; display: flex; align-items: center; justify-content: center; gap: 1.25rem; animation: pulse 1.4s infinite; }
+.boot img:first-child { height: 44px; }
+.boot img:last-child { height: 36px; }
+.form-error.info { color: var(--tigo); background: #EEF4FC; padding: .7rem .9rem; border-radius: 10px; }
+.form-error:empty { padding: 0; }
+
 /* ───────── Modal / toast ───────── */
 .modal-backdrop { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; padding: 1rem; background: rgba(10, 20, 40, .5); backdrop-filter: blur(3px); opacity: 0; transition: .2s; }
 .modal-backdrop.show { opacity: 1; }

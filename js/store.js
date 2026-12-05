@@ -203,10 +203,70 @@ window.Store = (() => {
     return data.map(fromProfile);
   }
 
+  const rpcError = (err) => {
+    const msg = (err && err.message) || 'No se pudo completar la operación.';
+    if (/Solo un administrador/i.test(msg)) return new Error('Solo un administrador puede realizar esta acción.');
+    if (/Ya existe una cuenta/i.test(msg)) return new Error('Ya existe una cuenta con ese correo.');
+    if (/contraseña debe tener/i.test(msg)) return new Error('La contraseña debe tener al menos 6 caracteres.');
+    if (/único administrador|propia cuenta|propio rol/i.test(msg)) return new Error(msg.replace(/^.*?: /, ''));
+    if (/permission denied|42501/i.test(msg)) return new Error('Falta ejecutar supabase/admin_rpc.sql en el SQL Editor de Supabase.');
+    return new Error(msg);
+  };
+
+  async function adminCreateUser({ name, email, company, password, role }) {
+    if (!remote) throw new Error('La gestión de usuarios requiere conectar Supabase.');
+    const { data, error } = await sb.rpc('admin_create_user', {
+      p_email: email.trim(),
+      p_password: password,
+      p_name: name.trim(),
+      p_company: (company || '').trim(),
+      p_role: role || 'student'
+    });
+    if (error) throw rpcError(error);
+    return data;
+  }
+
+  async function adminUpdateUser(id, { name, company, role }) {
+    if (!remote) throw new Error('La gestión de usuarios requiere conectar Supabase.');
+    const { error } = await sb.rpc('admin_update_user', {
+      p_id: id,
+      p_name: name.trim(),
+      p_company: (company || '').trim(),
+      p_role: role || 'student'
+    });
+    if (error) throw rpcError(error);
+    if (cache && cache.id === id) {
+      cache.name = name.trim();
+      cache.company = (company || '').trim();
+      cache.role = role || 'student';
+    }
+  }
+
+  async function adminSetPassword(id, password) {
+    if (!remote) throw new Error('La gestión de usuarios requiere conectar Supabase.');
+    const { error } = await sb.rpc('admin_set_password', { p_id: id, p_password: password });
+    if (error) throw rpcError(error);
+  }
+
+  async function adminResetUser(id) {
+    if (!remote) throw new Error('La gestión de usuarios requiere conectar Supabase.');
+    const { error } = await sb.rpc('admin_reset_progress', { p_id: id });
+    if (error) throw rpcError(error);
+    if (cache && cache.id === id) Object.assign(cache, emptyProgress());
+  }
+
+  async function adminDeleteUser(id) {
+    if (!remote) throw new Error('La gestión de usuarios requiere conectar Supabase.');
+    if (cache && cache.id === id) throw new Error('No puedes eliminar tu propia cuenta desde el panel.');
+    const { error } = await sb.rpc('admin_delete_user', { p_id: id });
+    if (error) throw rpcError(error);
+  }
+
   return {
     mode: remote ? 'cloud' : 'local',
     init, register, login, logout, current, update, recordAnswers, resetProgress,
     getExam, setExam, clearExam, exportData, isAdmin, listUsers,
+    adminCreateUser, adminUpdateUser, adminSetPassword, adminResetUser, adminDeleteUser,
     onSyncError: (fn) => { onSyncError = fn; }
   };
 })();

@@ -77,7 +77,11 @@
     grid: '<rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/>',
     route: '<circle cx="6" cy="19" r="3"/><path d="M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15"/><circle cx="18" cy="5" r="3"/>',
     users: '<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>',
-    search: '<circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/>'
+    search: '<circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/>',
+    plus: '<path d="M12 5v14M5 12h14"/>',
+    edit: '<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>',
+    key: '<path d="m21 2-2 2m-7.6 7.6a5 5 0 1 1-2.8 2.8L2 22l2 2 1-1 2 2 2-2-2-2 1-1 3.4-3.4"/><circle cx="15.5" cy="8.5" r="1.2"/>',
+    trash: '<path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/>'
   };
   const icon = (n, cls = '') => `<svg class="ic ${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[n]}</svg>`;
 
@@ -91,17 +95,17 @@
     setTimeout(() => { t.classList.remove('show'); setTimeout(() => t.remove(), 300); }, 3000);
   }
 
-  function modal({ title, body, confirm = 'Aceptar', cancel = 'Cancelar', danger = false }) {
+  function modal({ title, body, confirm = 'Aceptar', cancel = 'Cancelar', danger = false, wide = false }) {
     return new Promise(resolve => {
       const m = document.createElement('div');
       m.className = 'modal-backdrop';
       m.innerHTML = `
-        <div class="modal" role="dialog" aria-modal="true">
+        <div class="modal${wide ? ' modal-wide' : ''}" role="dialog" aria-modal="true">
           <h3>${esc(title)}</h3>
           <div class="modal-body">${body}</div>
           <div class="modal-actions">
-            ${cancel ? `<button class="btn btn-ghost" data-r="0">${esc(cancel)}</button>` : ''}
-            <button class="btn ${danger ? 'btn-danger' : 'btn-primary'}" data-r="1">${esc(confirm)}</button>
+            ${cancel ? `<button type="button" class="btn btn-ghost" data-r="0">${esc(cancel)}</button>` : ''}
+            <button type="button" class="btn ${danger ? 'btn-danger' : 'btn-primary'}" data-r="1">${esc(confirm)}</button>
           </div>
         </div>`;
       document.body.appendChild(m);
@@ -112,6 +116,58 @@
         const b = e.target.closest('[data-r]');
         if (b) close(b.dataset.r === '1');
       });
+    });
+  }
+
+  function formModal({ title, fields, confirm = 'Guardar', cancel = 'Cancelar', danger = false }) {
+    const body = `
+      <form id="admin-form" class="admin-form" autocomplete="off">
+        ${fields.map(f => {
+          if (f.type === 'select') {
+            return `<label>${esc(f.label)}<select name="${esc(f.name)}" ${f.required ? 'required' : ''}>${(f.options || []).map(o =>
+              `<option value="${esc(o.value)}" ${o.value === f.value ? 'selected' : ''}>${esc(o.label)}</option>`).join('')}</select></label>`;
+          }
+          return `<label>${esc(f.label)}<input type="${esc(f.type || 'text')}" name="${esc(f.name)}" value="${esc(f.value || '')}"
+            placeholder="${esc(f.placeholder || '')}" ${f.required ? 'required' : ''} ${f.minlength ? `minlength="${f.minlength}"` : ''}
+            ${f.readonly ? 'readonly' : ''} ${f.autocomplete ? `autocomplete="${esc(f.autocomplete)}"` : 'autocomplete="off"'}></label>`;
+        }).join('')}
+        <p class="form-error" id="admin-form-error" hidden></p>
+      </form>`;
+    return new Promise(resolve => {
+      const m = document.createElement('div');
+      m.className = 'modal-backdrop';
+      m.innerHTML = `
+        <div class="modal modal-wide" role="dialog" aria-modal="true">
+          <h3>${esc(title)}</h3>
+          <div class="modal-body">${body}</div>
+          <div class="modal-actions">
+            <button type="button" class="btn btn-ghost" data-r="0">${esc(cancel)}</button>
+            <button type="submit" form="admin-form" class="btn ${danger ? 'btn-danger' : 'btn-primary'}" data-r="1">${esc(confirm)}</button>
+          </div>
+        </div>`;
+      document.body.appendChild(m);
+      requestAnimationFrame(() => {
+        m.classList.add('show');
+        const first = m.querySelector('input:not([readonly]), select');
+        if (first) first.focus();
+      });
+      const close = (r) => { m.classList.remove('show'); setTimeout(() => m.remove(), 200); resolve(r); };
+      const form = m.querySelector('#admin-form');
+      const err = m.querySelector('#admin-form-error');
+      m.addEventListener('click', e => { if (e.target === m) close(null); });
+      m.querySelector('[data-r="0"]').onclick = () => close(null);
+      form.onsubmit = (e) => {
+        e.preventDefault();
+        err.hidden = true;
+        if (!form.reportValidity()) return;
+        const data = Object.fromEntries(new FormData(form).entries());
+        if (data.password2 !== undefined && data.password !== data.password2) {
+          err.hidden = false;
+          err.textContent = 'Las contraseñas no coinciden.';
+          return;
+        }
+        close(data);
+      };
     });
   }
 
@@ -1010,8 +1066,11 @@
 
     shell('admin', `
       <div class="page-head">
-        <div><span class="eyebrow">Administración</span><h1>Panel de usuarios</h1><p class="muted">Seguimiento del avance de cada cliente en su ruta de certificación.</p></div>
-        <button class="btn btn-primary" id="pdf">${icon('download')} Descargar informe PDF</button>
+        <div><span class="eyebrow">Administración</span><h1>Panel de usuarios</h1><p class="muted">Crea, edita y da seguimiento al avance de cada cliente en su ruta de certificación.</p></div>
+        <div class="btn-row" style="justify-content:flex-end">
+          <button class="btn btn-ghost" id="pdf">${icon('download')} Informe PDF</button>
+          <button class="btn btn-primary" id="create">${icon('plus')} Crear usuario</button>
+        </div>
       </div>
       <div class="stats">
         <div class="stat">${icon('users')}<div><strong>${users.length}</strong><small>Usuarios registrados</small></div></div>
@@ -1068,6 +1127,32 @@
         toast(err.message || 'No se pudo generar el informe.', 'info');
       } finally {
         btn.disabled = false;
+      }
+    };
+
+    $('#create').onclick = async () => {
+      const data = await formModal({
+        title: 'Crear usuario',
+        confirm: 'Crear cuenta',
+        fields: [
+          { name: 'name', label: 'Nombre completo', required: true, placeholder: 'Ej. María Pérez' },
+          { name: 'email', label: 'Correo electrónico', type: 'email', required: true, placeholder: 'usuario@empresa.com', autocomplete: 'off' },
+          { name: 'company', label: 'Empresa (opcional)', placeholder: 'Ej. Mi Empresa S.A.' },
+          { name: 'password', label: 'Contraseña temporal', type: 'password', required: true, minlength: 6, placeholder: 'Mínimo 6 caracteres', autocomplete: 'new-password' },
+          { name: 'password2', label: 'Confirmar contraseña', type: 'password', required: true, minlength: 6, autocomplete: 'new-password' },
+          { name: 'role', label: 'Rol', type: 'select', required: true, value: 'student', options: [
+            { value: 'student', label: 'Estudiante' },
+            { value: 'admin', label: 'Administrador' }
+          ]}
+        ]
+      });
+      if (!data) return;
+      try {
+        await Store.adminCreateUser(data);
+        toast('Usuario creado.');
+        viewAdmin();
+      } catch (err) {
+        toast(err.message, 'info');
       }
     };
   }
@@ -1276,6 +1361,8 @@
 
   function adminDetail(u) {
     if (!u) return (location.hash = '#/admin');
+    const me = Store.current();
+    const isSelf = me && me.id === u.id;
     const m = metrics(u);
     const [label, cls] = readinessLabel(m.readiness);
     shell('admin', `
@@ -1283,11 +1370,20 @@
       <section class="card admin-profile">
         <div class="avatar lg">${esc(u.name.split(/\s+/).map(p => p[0]).slice(0, 2).join('').toUpperCase())}</div>
         <div class="grow">
-          <h1>${esc(u.name)}</h1>
+          <h1>${esc(u.name)}${u.role === 'admin' ? ' <span class="pill pill-tigo">Admin</span>' : ''}</h1>
           <p class="muted">${esc(u.email)}${u.company ? ' | ' + esc(u.company) : ''}</p>
           <p class="muted">Registrado el ${fmtDate(u.createdAt)} | Última actividad: ${daysAgo(u.lastActive)}</p>
         </div>
         <div class="hero-ring plain">${ring(m.readiness, 120, 12)}<span class="pill pill-${cls}">${label}</span></div>
+      </section>
+      <section class="card admin-actions">
+        <div class="card-head"><h2>${icon('users')} Gestión de la cuenta</h2></div>
+        <div class="btn-row" style="justify-content:flex-start">
+          <button class="btn btn-primary" id="edit">${icon('edit')} Editar datos</button>
+          <button class="btn btn-ghost" id="pass">${icon('key')} Cambiar contraseña</button>
+          <button class="btn btn-ghost" id="reset">${icon('refresh')} Reiniciar progreso</button>
+          <button class="btn btn-danger" id="del" ${isSelf ? 'disabled title="No puedes eliminar tu propia cuenta"' : ''}>${icon('trash')} Eliminar usuario</button>
+        </div>
       </section>
       <div class="stats">
         <div class="stat">${icon('book')}<div><strong>${m.lessonsDone}/${LESSONS.length}</strong><small>Lecciones completadas</small></div></div>
@@ -1309,6 +1405,84 @@
       </div>
       <section class="card"><div class="card-head"><h2>${icon('chart')} Evolución en simulacros</h2></div>${chart(u.exams)}</section>
       <section class="card"><div class="card-head"><h2>${icon('clock')} Historial de simulacros</h2></div>${u.exams.length ? examTable(u, false) : '<p class="muted">Aún no ha realizado simulacros.</p>'}</section>`);
+
+    $('#edit').onclick = async () => {
+      const data = await formModal({
+        title: 'Editar usuario',
+        confirm: 'Guardar cambios',
+        fields: [
+          { name: 'email', label: 'Correo electrónico', value: u.email, readonly: true },
+          { name: 'name', label: 'Nombre completo', required: true, value: u.name },
+          { name: 'company', label: 'Empresa (opcional)', value: u.company || '' },
+          { name: 'role', label: 'Rol', type: 'select', required: true, value: u.role, options: [
+            { value: 'student', label: 'Estudiante' },
+            { value: 'admin', label: 'Administrador' }
+          ]}
+        ]
+      });
+      if (!data) return;
+      try {
+        await Store.adminUpdateUser(u.id, data);
+        toast('Datos actualizados.');
+        if (isSelf && data.role !== 'admin') location.hash = '#/inicio';
+        else viewAdmin(u.id);
+      } catch (err) {
+        toast(err.message, 'info');
+      }
+    };
+
+    $('#pass').onclick = async () => {
+      const data = await formModal({
+        title: 'Cambiar contraseña',
+        confirm: 'Actualizar contraseña',
+        fields: [
+          { name: 'password', label: 'Nueva contraseña', type: 'password', required: true, minlength: 6, placeholder: 'Mínimo 6 caracteres', autocomplete: 'new-password' },
+          { name: 'password2', label: 'Confirmar contraseña', type: 'password', required: true, minlength: 6, autocomplete: 'new-password' }
+        ]
+      });
+      if (!data) return;
+      try {
+        await Store.adminSetPassword(u.id, data.password);
+        toast('Contraseña actualizada.');
+      } catch (err) {
+        toast(err.message, 'info');
+      }
+    };
+
+    $('#reset').onclick = async () => {
+      const ok = await modal({
+        title: 'Reiniciar progreso',
+        body: `<p>Se borrarán lecciones, quizzes, simulacros y estadísticas de <strong>${esc(u.name)}</strong>. Esta acción no se puede deshacer.</p>`,
+        confirm: 'Reiniciar',
+        danger: true
+      });
+      if (!ok) return;
+      try {
+        await Store.adminResetUser(u.id);
+        toast('Progreso reiniciado.');
+        viewAdmin(u.id);
+      } catch (err) {
+        toast(err.message, 'info');
+      }
+    };
+
+    $('#del').onclick = async () => {
+      if (isSelf) return;
+      const ok = await modal({
+        title: 'Eliminar usuario',
+        body: `<p>Se eliminará permanentemente la cuenta de <strong>${esc(u.name)}</strong> (${esc(u.email)}) y todo su progreso.</p>`,
+        confirm: 'Eliminar',
+        danger: true
+      });
+      if (!ok) return;
+      try {
+        await Store.adminDeleteUser(u.id);
+        toast('Usuario eliminado.');
+        location.hash = '#/admin';
+      } catch (err) {
+        toast(err.message, 'info');
+      }
+    };
   }
 
   /* Router */

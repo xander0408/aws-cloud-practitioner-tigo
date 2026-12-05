@@ -71,3 +71,6 @@ create trigger on_auth_user_created
 -- Después de registrarte en la plataforma, conviértete en administrador
 -- (reemplaza el correo y ejecuta solo esta línea):
 -- update public.profiles set role = 'admin' where email = 'tu-correo@empresa.com';
+
+-- Para que el administrador pueda crear, editar, eliminar, reiniciar progreso
+-- y cambiar contraseñas, ejecuta también el archivo admin_rpc.sql.

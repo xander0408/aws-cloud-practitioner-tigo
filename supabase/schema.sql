@@ -38,8 +38,12 @@ create policy "Actualizar perfil propio"
   with check (auth.uid() = id);
 
 -- Los usuarios no pueden cambiar su propio rol ni su correo.
-revoke insert, update, delete on public.profiles from anon, authenticated;
+revoke all on public.profiles from anon;
+revoke insert, update, delete on public.profiles from authenticated;
+grant usage on schema public to authenticated;
+grant select on public.profiles to authenticated;
 grant update (name, company, progress, updated_at) on public.profiles to authenticated;
+grant execute on function public.is_admin() to authenticated;
 
 create or replace function public.handle_new_user()
 returns trigger

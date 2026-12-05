@@ -1,4 +1,4 @@
-# Academia Cloud Practitioner · Tigo Business × AWS
+# Academia Cloud Practitioner | Tigo Business y AWS
 
 Plataforma web de preparación para el examen **AWS Certified Cloud Practitioner (CLF-C02)**.
 
@@ -6,7 +6,7 @@ Plataforma web de preparación para el examen **AWS Certified Cloud Practitioner
 
 1. **Teoría**: 17 lecciones organizadas en los 4 dominios oficiales del examen.
 2. **Quizzes**: por lección, por dominio, mixtos y de repaso de errores, con explicación inmediata.
-3. **Simulacros**: examen completo (65 preguntas · 90 min) y mini simulacro (25 preguntas · 35 min), con temporizador, marcado para revisión, puntaje escalado 100–1000 y análisis por dominio.
+3. **Simulacros**: tres exámenes completos de 65 preguntas y 90 minutos, cada uno con preguntas diferentes, más un mini simulacro de 25 preguntas y 35 minutos. Incluyen temporizador, marcado para revisión, puntaje escalado de 100 a 1000 y análisis por dominio.
 
 ## Estructura
 
@@ -34,9 +34,9 @@ Para tener cuentas centralizadas y el **Panel de usuarios** del administrador, c
 
 1. Crea una cuenta en [supabase.com](https://supabase.com) y un proyecto nuevo.
 2. En **SQL Editor**, pega y ejecuta el contenido de `supabase/schema.sql`.
-3. En **Authentication → Sign In / Providers → Email**, desactiva **Confirm email** si no quieres que los usuarios deban confirmar su correo (el servicio de correo gratuito de Supabase tiene un límite bajo de envíos por hora).
-4. En **Authentication → URL Configuration**, define como *Site URL* la dirección pública de la plataforma.
-5. En **Project Settings → API**, copia la *Project URL* y la clave *anon / publishable* en `js/config.js`, y publica el cambio.
+3. En **Authentication**, sección **Sign In / Providers**, opción **Email**, desactiva **Confirm email** si no quieres que los usuarios deban confirmar su correo (el servicio de correo gratuito de Supabase tiene un límite bajo de envíos por hora).
+4. En **Authentication**, sección **URL Configuration**, define como *Site URL* la dirección pública de la plataforma.
+5. En **Project Settings, sección API**, copia la *Project URL* y la clave *anon / publishable* en `js/config.js`, y publica el cambio.
 6. Regístrate en la plataforma y ejecuta en el SQL Editor:
    ```sql
    update public.profiles set role = 'admin' where email = 'tu-correo@empresa.com';
@@ -47,8 +47,8 @@ Las políticas de seguridad (RLS) garantizan que cada usuario solo puede leer y 
 
 ## Agregar preguntas
 
-Añade objetos a `js/data/questions.js` indicando la lección (`l`), el enunciado (`q`), las opciones (`o`), los índices correctos (`a`) y la explicación (`e`). Si `a` tiene más de un índice, la pregunta se muestra como respuesta múltiple.
+Añade objetos a `js/data/questions.js` indicando la lección (`l`), el enunciado (`q`), las opciones (`o`), los índices correctos (`a`) y la explicación (`e`). Si `a` tiene más de un índice, la pregunta se muestra como respuesta múltiple. Los tres simulacros completos se reparten el banco automáticamente sin repetir preguntas; cada dominio necesita al menos 48, 60, 66 y 21 preguntas respectivamente.
 
 ---
 
-AWS, Amazon Web Services y sus logotipos son marcas de Amazon.com, Inc. o sus afiliadas. Tigo Business es marca de Millicom. Material de estudio no oficial.
+Academia Cloud Practitioner, una iniciativa de Tigo Business para acompañar a sus clientes en el camino hacia la certificación AWS.

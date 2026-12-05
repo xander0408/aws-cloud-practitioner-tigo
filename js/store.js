@@ -20,7 +20,7 @@ window.Store = (() => {
   let saveTimer = null;
   let onSyncError = () => {};
 
-  /* ───────── Modo local ───────── */
+  /* Modo local */
   const loadDb = () => {
     try { return JSON.parse(localStorage.getItem(DB_KEY)) || { users: {} }; }
     catch { return { users: {} }; }
@@ -37,7 +37,7 @@ window.Store = (() => {
     return 'x' + (h >>> 0).toString(16);
   }
 
-  /* ───────── Modo nube (Supabase) ───────── */
+  /* Modo nube (Supabase) */
   const AUTH_ERRORS = [
     [/invalid login credentials/i, 'Correo o contraseña incorrectos.'],
     [/already registered|already exists/i, 'Ya existe una cuenta con ese correo.'],
@@ -73,7 +73,7 @@ window.Store = (() => {
   const schedulePush = () => { clearTimeout(saveTimer); saveTimer = setTimeout(pushNow, 600); };
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && saveTimer) pushNow(); });
 
-  /* ───────── API pública ───────── */
+  /* API pública */
   async function init() {
     if (!remote) return;
     if (!sb) throw new Error('No se pudo cargar el cliente de Supabase. Revisa tu conexión a Internet.');

@@ -6,7 +6,7 @@ window.DOMAINS = [
 ];
 
 window.LESSONS = [
-  /* ───────────── DOMINIO 1 ───────────── */
+  /* DOMINIO 1 */
   {
     id: 'l11', d: 1, minutes: 12,
     title: '¿Qué es la computación en la nube?',
@@ -35,7 +35,7 @@ window.LESSONS = [
         <li><strong>Híbrido:</strong> conecta recursos en la nube con infraestructura local (on-premises).</li>
         <li><strong>Local (on-premises / nube privada):</strong> recursos en tu propio centro de datos, usando virtualización.</li>
       </ul>`,
-    keyPoints: ['Pago por uso y bajo demanda', 'Memoriza las 6 ventajas de la nube', 'IaaS = EC2 · PaaS = Elastic Beanstalk · SaaS = software listo', 'Híbrido = nube + on-premises'],
+    keyPoints: ['Pago por uso y bajo demanda', 'Memoriza las 6 ventajas de la nube', 'IaaS: Amazon EC2. PaaS: Elastic Beanstalk. SaaS: software listo para usar', 'Híbrido: nube conectada con infraestructura local'],
     tip: 'Si una pregunta habla de "no adivinar la capacidad" o "escalar según la demanda", la respuesta suele ser elasticidad.'
   },
   {
@@ -61,7 +61,7 @@ window.LESSONS = [
         <li>Implementar elasticidad (Auto Scaling).</li>
         <li>Pensar en paralelo y automatizar.</li>
       </ul>`,
-    keyPoints: ['6 pilares: Excelencia operativa, Seguridad, Fiabilidad, Eficiencia del rendimiento, Optimización de costos, Sostenibilidad', 'Well-Architected Tool es gratuita', 'Fiabilidad = recuperarse de fallos', 'Desacoplar y diseñar para el fallo'],
+    keyPoints: ['6 pilares: Excelencia operativa, Seguridad, Fiabilidad, Eficiencia del rendimiento, Optimización de costos y Sostenibilidad', 'Well-Architected Tool es gratuita', 'Fiabilidad significa recuperarse de fallos', 'Desacoplar y diseñar para el fallo'],
     tip: 'Truco para memorizar los pilares: "O-S-F-E-C-S" (Operativa, Seguridad, Fiabilidad, Eficiencia, Costos, Sostenibilidad).'
   },
   {
@@ -94,8 +94,8 @@ window.LESSONS = [
         <li><strong>AWS Snowball Edge:</strong> dispositivo físico para transferir terabytes/petabytes cuando la red es lenta o costosa.</li>
         <li><strong>AWS DataSync:</strong> transferencia de datos en línea entre almacenamiento local y AWS.</li>
       </ul>`,
-    keyPoints: ['CAF: Negocio, Personas, Gobernanza, Plataforma, Seguridad, Operaciones', 'Rehost = lift and shift', 'Repurchase = pasar a SaaS', 'Snowball Edge para grandes volúmenes sin red suficiente'],
-    tip: 'Personas = capacitación/cultura; Gobernanza = riesgo/portafolio. Son las perspectivas que más se confunden.'
+    keyPoints: ['CAF: Negocio, Personas, Gobernanza, Plataforma, Seguridad y Operaciones', 'Rehost es "lift and shift"', 'Repurchase es pasar a un SaaS', 'Snowball Edge para grandes volúmenes sin red suficiente'],
+    tip: 'Personas trata la capacitación y la cultura; Gobernanza trata el riesgo y el portafolio. Son las perspectivas que más se confunden.'
   },
   {
     id: 'l14', d: 1, minutes: 8,
@@ -119,11 +119,11 @@ window.LESSONS = [
       </ul>
       <h3>Licenciamiento</h3>
       <p>Puedes usar <strong>licencias incluidas</strong> (el precio incluye la licencia) o <strong>BYOL</strong> (<em>Bring Your Own License</em>), reutilizando licencias existentes, por ejemplo en Amazon EC2 Dedicated Hosts.</p>`,
-    keyPoints: ['Nube = OpEx', 'TCO incluye costos indirectos (energía, personal, espacio)', 'Elasticidad ≠ escalabilidad', 'BYOL con Dedicated Hosts'],
+    keyPoints: ['La nube es gasto operativo (OpEx)', 'El TCO incluye costos indirectos: energía, personal y espacio', 'Elasticidad y escalabilidad no son lo mismo', 'BYOL con Hosts dedicados'],
     tip: 'Las preguntas de TCO suelen preguntar qué costos ELIMINA la nube: hardware, energía, refrigeración y espacio del centro de datos.'
   },
 
-  /* ───────────── DOMINIO 2 ───────────── */
+  /* DOMINIO 2 */
   {
     id: 'l21', d: 2, minutes: 10,
     title: 'Modelo de responsabilidad compartida',
@@ -142,7 +142,7 @@ window.LESSONS = [
       </ul>
       <h3>La responsabilidad cambia según el servicio</h3>
       <p>Cuanto más administrado es el servicio, menos responsabilidad tiene el cliente. En <strong>EC2</strong> el cliente parchea el sistema operativo; en <strong>Lambda</strong>, <strong>RDS</strong> o <strong>DynamoDB</strong> AWS gestiona el SO y el cliente se ocupa de sus datos, código y permisos.</p>`,
-    keyPoints: ['AWS = seguridad DE la nube', 'Cliente = seguridad EN la nube', 'Parches del SO de EC2 = cliente', 'Gestión de parches y configuración = controles compartidos'],
+    keyPoints: ['AWS protege la seguridad DE la nube', 'El cliente protege la seguridad EN la nube', 'Los parches del SO de EC2 los aplica el cliente', 'La gestión de parches y de configuración son controles compartidos'],
     tip: 'Pregúntate: "¿Lo puede tocar el cliente desde la consola?" Si sí, probablemente es responsabilidad del cliente.'
   },
   {
@@ -180,7 +180,7 @@ window.LESSONS = [
         <li><strong>AWS Directory Service:</strong> Microsoft Active Directory administrado.</li>
         <li><strong>IAM Access Analyzer:</strong> identifica recursos compartidos con entidades externas.</li>
       </ul>`,
-    keyPoints: ['Proteger el usuario raíz con MFA', 'Roles = credenciales temporales', 'Mínimo privilegio', 'Denegación explícita gana', 'Cognito = usuarios de apps'],
+    keyPoints: ['Proteger el usuario raíz con MFA', 'Los roles usan credenciales temporales', 'Aplicar el mínimo privilegio', 'Una denegación explícita siempre gana', 'Cognito gestiona usuarios de aplicaciones'],
     tip: 'Si una aplicación en EC2 necesita acceder a S3, la respuesta correcta casi siempre es un "rol IAM", nunca guardar claves de acceso en la instancia.'
   },
   {
@@ -212,7 +212,7 @@ window.LESSONS = [
         <li><strong>AWS Certificate Manager (ACM):</strong> aprovisiona certificados SSL/TLS gratuitos.</li>
         <li><strong>Cifrado en reposo</strong> (datos almacenados) y <strong>en tránsito</strong> (TLS/HTTPS).</li>
       </ul>`,
-    keyPoints: ['Shield Standard = gratis y automático', 'WAF = capa 7 (aplicación web)', 'GuardDuty = amenazas · Inspector = vulnerabilidades · Macie = PII en S3', 'KMS = claves · Secrets Manager = rotación de secretos'],
+    keyPoints: ['Shield Standard es gratuito y automático', 'WAF protege la capa de aplicación web', 'GuardDuty detecta amenazas, Inspector busca vulnerabilidades y Macie encuentra datos personales en S3', 'KMS administra claves y Secrets Manager rota secretos'],
     tip: 'Macie solo trabaja con S3 y datos sensibles. Inspector escanea vulnerabilidades. GuardDuty detecta comportamiento malicioso.'
   },
   {
@@ -240,11 +240,11 @@ window.LESSONS = [
         <li><strong>AWS Compliance Center / Programas de cumplimiento:</strong> información sobre regulaciones por país e industria.</li>
         <li>El cliente sigue siendo responsable de que <em>su</em> carga de trabajo cumpla con la normativa.</li>
       </ul>`,
-    keyPoints: ['CloudTrail = quién hizo qué (API)', 'CloudWatch = métricas y alarmas', 'Config = historial de configuración y cumplimiento', 'Artifact = informes de cumplimiento', 'SCP limitan permisos en Organizations'],
-    tip: '"Auditar llamadas a la API" → CloudTrail. "Monitorear el uso de CPU" → CloudWatch. "¿Cómo estaba configurado este recurso el mes pasado?" → Config.'
+    keyPoints: ['CloudTrail registra quién hizo qué en la API', 'CloudWatch ofrece métricas y alarmas', 'Config guarda el historial de configuración y evalúa el cumplimiento', 'Artifact entrega informes de cumplimiento', 'Las SCP limitan permisos en Organizations'],
+    tip: 'Si piden auditar llamadas a la API, piensa en CloudTrail. Si piden monitorear el uso de CPU, en CloudWatch. Si preguntan cómo estaba configurado un recurso el mes pasado, en Config.'
   },
 
-  /* ───────────── DOMINIO 3 ───────────── */
+  /* DOMINIO 3 */
   {
     id: 'l31', d: 3, minutes: 10,
     title: 'Infraestructura global de AWS',
@@ -267,7 +267,7 @@ window.LESSONS = [
       </ol>
       <h3>Alta disponibilidad vs recuperación ante desastres</h3>
       <p>Desplegar en <strong>varias AZ</strong> protege contra la falla de un centro de datos. Desplegar en <strong>varias Regiones</strong> protege contra desastres regionales y acerca la aplicación a usuarios globales.</p>`,
-    keyPoints: ['Región ⊃ AZ ⊃ centros de datos', 'Multi-AZ = alta disponibilidad', 'Edge locations = CloudFront', 'Outposts = AWS en tu centro de datos', 'Elegir Región: cumplimiento, latencia, servicios, precio'],
+    keyPoints: ['Una Región contiene varias AZ y cada AZ uno o más centros de datos', 'Varias AZ dan alta disponibilidad', 'CloudFront usa las ubicaciones de borde', 'Outposts lleva AWS a tu centro de datos', 'Elegir Región según cumplimiento, latencia, servicios y precio'],
     tip: 'Si la pregunta pide "alta disponibilidad" la respuesta es varias AZ; si pide "recuperación ante desastre regional" la respuesta es varias Regiones.'
   },
   {
@@ -303,8 +303,8 @@ window.LESSONS = [
         <li><strong>Amazon Lightsail:</strong> servidores privados virtuales sencillos a precio mensual fijo.</li>
         <li><strong>AWS Batch:</strong> trabajos de procesamiento por lotes a gran escala.</li>
       </ul>`,
-    keyPoints: ['EC2 = IaaS, controlas el SO', 'Auto Scaling = elasticidad', 'ELB distribuye tráfico', 'Lambda = serverless por eventos', 'Fargate = contenedores sin servidores', 'Lightsail = sencillo y precio fijo'],
-    tip: '"Sin administrar servidores" → Lambda o Fargate. "Solo subir el código" → Elastic Beanstalk.'
+    keyPoints: ['EC2 es IaaS: tú controlas el sistema operativo', 'Auto Scaling aporta elasticidad', 'ELB distribuye el tráfico', 'Lambda es serverless y funciona por eventos', 'Fargate ejecuta contenedores sin servidores', 'Lightsail es sencillo y de precio fijo'],
+    tip: 'Si dice "sin administrar servidores", piensa en Lambda o Fargate. Si dice "solo subir el código", en Elastic Beanstalk.'
   },
   {
     id: 'l33', d: 3, minutes: 12,
@@ -336,7 +336,7 @@ window.LESSONS = [
         <li><strong>AWS Storage Gateway:</strong> conecta almacenamiento local con la nube (híbrido).</li>
         <li><strong>AWS Backup:</strong> administra respaldos de forma centralizada entre servicios.</li>
       </ul>`,
-    keyPoints: ['S3 = objetos · EBS = bloques · EFS = archivos compartidos', '11 nueves de durabilidad en S3', 'Glacier Deep Archive = el más barato', 'Intelligent-Tiering = acceso desconocido', 'Storage Gateway = híbrido'],
+    keyPoints: ['S3 guarda objetos, EBS bloques y EFS archivos compartidos', 'S3 ofrece 11 nueves de durabilidad', 'Glacier Deep Archive es la clase más barata', 'Intelligent-Tiering sirve cuando el acceso es desconocido', 'Storage Gateway conecta lo local con la nube'],
     tip: 'Si varias instancias EC2 necesitan compartir archivos al mismo tiempo, la respuesta es EFS (no EBS).'
   },
   {
@@ -347,7 +347,7 @@ window.LESSONS = [
       <h3>Relacionales (SQL)</h3>
       <ul>
         <li><strong>Amazon RDS:</strong> bases de datos relacionales administradas: MySQL, PostgreSQL, MariaDB, Oracle, SQL Server. AWS gestiona parches, respaldos y Multi-AZ.</li>
-        <li><strong>Amazon Aurora:</strong> compatible con MySQL y PostgreSQL, hasta 5x más rápida que MySQL estándar; replica datos en 3 AZ.</li>
+        <li><strong>Amazon Aurora:</strong> compatible con MySQL y PostgreSQL, hasta cinco veces más rápida que MySQL estándar; replica datos en 3 AZ.</li>
       </ul>
       <h3>NoSQL y especializadas</h3>
       <table class="tbl">
@@ -363,8 +363,8 @@ window.LESSONS = [
       </table>
       <h3>Autogestionada vs administrada</h3>
       <p>Puedes instalar una base de datos en EC2 (tú gestionas todo) o usar un servicio administrado como RDS (AWS gestiona infraestructura, parches y respaldos). Para migrar usa <strong>AWS DMS</strong>.</p>`,
-    keyPoints: ['RDS = relacional administrada', 'Aurora = MySQL/PostgreSQL de alto rendimiento', 'DynamoDB = NoSQL serverless', 'Redshift = data warehouse', 'Neptune = grafos'],
-    tip: '"Analítica sobre petabytes / data warehouse" → Redshift. "Latencia de milisegundos, NoSQL, sin servidores" → DynamoDB.'
+    keyPoints: ['RDS: relacional administrada', 'Aurora: MySQL y PostgreSQL de alto rendimiento', 'DynamoDB: NoSQL serverless', 'Redshift: almacén de datos', 'Neptune: grafos'],
+    tip: 'Para analítica sobre petabytes o un almacén de datos, la respuesta es Redshift. Para NoSQL sin servidores con latencia de milisegundos, DynamoDB.'
   },
   {
     id: 'l35', d: 3, minutes: 13,
@@ -398,8 +398,8 @@ window.LESSONS = [
         <li><strong>AWS Direct Connect:</strong> conexión de red <em>dedicada y privada</em> entre tu centro de datos y AWS; ancho de banda constante y menor latencia.</li>
         <li><strong>AWS Client VPN:</strong> acceso remoto para usuarios individuales.</li>
       </ul>`,
-    keyPoints: ['Security Group = stateful, nivel instancia', 'NACL = stateless, nivel subred', 'Route 53 = DNS', 'CloudFront = CDN', 'Direct Connect = enlace privado dedicado'],
-    tip: '"Conexión privada que no pasa por Internet público" → Direct Connect. "Conexión cifrada rápida sobre Internet" → Site-to-Site VPN.'
+    keyPoints: ['Grupo de seguridad: con estado y a nivel de instancia', 'NACL: sin estado y a nivel de subred', 'Route 53 es el DNS', 'CloudFront es la CDN', 'Direct Connect es un enlace privado dedicado'],
+    tip: 'Si piden una conexión privada que no pase por Internet, la respuesta es Direct Connect. Si piden una conexión cifrada y rápida de configurar sobre Internet, Site-to-Site VPN.'
   },
   {
     id: 'l36', d: 3, minutes: 15,
@@ -449,11 +449,11 @@ window.LESSONS = [
         <li><strong>AWS X-Ray:</strong> rastreo de solicitudes en aplicaciones distribuidas.</li>
         <li><strong>Amazon Connect:</strong> centro de contacto en la nube. <strong>Amazon SES:</strong> envío de correos.</li>
       </ul>`,
-    keyPoints: ['Athena = SQL sobre S3', 'Kinesis = streaming en tiempo real', 'SageMaker = ML a medida · Bedrock = IA generativa', 'SQS = colas · SNS = notificaciones', 'CloudFormation = infraestructura como código'],
+    keyPoints: ['Athena consulta con SQL los datos de S3', 'Kinesis procesa datos en tiempo real', 'SageMaker crea modelos propios y Bedrock ofrece IA generativa', 'SQS maneja colas y SNS notificaciones', 'CloudFormation es infraestructura como código'],
     tip: 'Relaciona cada servicio de IA con su verbo: Rekognition ve, Polly habla, Transcribe escucha, Translate traduce, Comprehend entiende, Lex conversa.'
   },
 
-  /* ───────────── DOMINIO 4 ───────────── */
+  /* DOMINIO 4 */
   {
     id: 'l41', d: 4, minutes: 11,
     title: 'Modelos de precios',
@@ -462,13 +462,13 @@ window.LESSONS = [
       <h3>Opciones de compra de Amazon EC2</h3>
       <table class="tbl">
         <tr><th>Modelo</th><th>Ahorro</th><th>Cuándo usarlo</th></tr>
-        <tr><td><strong>Bajo demanda (On-Demand)</strong></td><td>—</td><td>Cargas cortas, impredecibles, sin compromiso.</td></tr>
+        <tr><td><strong>Bajo demanda (On-Demand)</strong></td><td>Sin descuento</td><td>Cargas cortas, impredecibles, sin compromiso.</td></tr>
         <tr><td><strong>Savings Plans</strong></td><td>Hasta 72 %</td><td>Compromiso de gasto por hora ($/h) por 1 o 3 años; flexible entre familias, Regiones, Fargate y Lambda.</td></tr>
         <tr><td><strong>Instancias reservadas</strong></td><td>Hasta 72 %</td><td>Cargas estables con compromiso de 1 o 3 años (Standard o Convertible).</td></tr>
         <tr><td><strong>Instancias Spot</strong></td><td>Hasta 90 %</td><td>Cargas flexibles y tolerantes a interrupciones (AWS puede reclamarlas con 2 minutos de aviso).</td></tr>
-        <tr><td><strong>Hosts dedicados</strong></td><td>—</td><td>Servidor físico dedicado; cumplimiento y licencias BYOL por socket/núcleo.</td></tr>
-        <tr><td><strong>Instancias dedicadas</strong></td><td>—</td><td>Hardware de un solo inquilino sin visibilidad del host.</td></tr>
-        <tr><td><strong>Reservas de capacidad</strong></td><td>—</td><td>Garantizan capacidad en una AZ específica.</td></tr>
+        <tr><td><strong>Hosts dedicados</strong></td><td>Sin descuento</td><td>Servidor físico dedicado; cumplimiento y licencias BYOL por socket/núcleo.</td></tr>
+        <tr><td><strong>Instancias dedicadas</strong></td><td>Sin descuento</td><td>Hardware de un solo inquilino sin visibilidad del host.</td></tr>
+        <tr><td><strong>Reservas de capacidad</strong></td><td>Sin descuento</td><td>Garantizan capacidad en una AZ específica.</td></tr>
       </table>
       <p>Pagar por adelantado (<em>All Upfront</em>) en reservas y Savings Plans da el <strong>mayor descuento</strong>.</p>
       <h3>Principios de precios</h3>
@@ -483,8 +483,8 @@ window.LESSONS = [
         <li><strong>Pruebas gratuitas</strong> de corto plazo para servicios específicos.</li>
         <li>Las cuentas nuevas reciben <strong>créditos promocionales</strong> y un plan gratuito por tiempo limitado (modelo vigente desde julio de 2025, que reemplazó la antigua oferta de 12 meses gratis).</li>
       </ul>`,
-    keyPoints: ['On-Demand = sin compromiso', 'Spot = hasta 90 %, puede interrumpirse', 'Reservadas y Savings Plans = hasta 72 % con 1 o 3 años', 'Hosts dedicados = licencias BYOL y cumplimiento', 'Salida de datos a Internet tiene costo'],
-    tip: 'Carga estable 24/7 por 3 años → Reservadas/Savings Plans. Trabajo por lotes que tolera interrupciones → Spot.'
+    keyPoints: ['On-Demand no requiere compromiso', 'Spot ahorra hasta 90 % pero puede interrumpirse', 'Reservadas y Savings Plans ahorran hasta 72 % con 1 o 3 años', 'Hosts dedicados para licencias BYOL y cumplimiento', 'La salida de datos a Internet tiene costo'],
+    tip: 'Para una carga estable 24/7 durante 3 años, elige Reservadas o Savings Plans. Para trabajos por lotes que toleran interrupciones, Spot.'
   },
   {
     id: 'l42', d: 4, minutes: 10,
@@ -509,8 +509,8 @@ window.LESSONS = [
         <li>Los descuentos de instancias reservadas y Savings Plans pueden compartirse entre cuentas.</li>
         <li>Sin costo adicional.</li>
       </ul>`,
-    keyPoints: ['Pricing Calculator = estimar antes', 'Cost Explorer = analizar y pronosticar', 'Budgets = alertas', 'CUR = máximo detalle', 'Facturación consolidada = descuentos por volumen'],
-    tip: '"Recibir una notificación cuando el gasto supere $X" → AWS Budgets, no Cost Explorer.'
+    keyPoints: ['Pricing Calculator estima antes de desplegar', 'Cost Explorer analiza y pronostica', 'Budgets envía alertas', 'El CUR da el máximo detalle', 'La facturación consolidada suma descuentos por volumen'],
+    tip: 'Si piden recibir una notificación cuando el gasto supere un monto, la respuesta es AWS Budgets, no Cost Explorer.'
   },
   {
     id: 'l43', d: 4, minutes: 11,
@@ -521,10 +521,10 @@ window.LESSONS = [
       <table class="tbl">
         <tr><th>Plan</th><th>Características destacadas</th></tr>
         <tr><td><strong>Basic</strong> (gratis)</td><td>Servicio al cliente 24/7, documentación, AWS re:Post, comprobaciones básicas de Trusted Advisor, AWS Health Dashboard.</td></tr>
-        <tr><td><strong>Developer</strong></td><td>Soporte técnico por correo en horario laboral; respuesta &lt; 12 h para sistema dañado. Ideal para pruebas.</td></tr>
-        <tr><td><strong>Business</strong></td><td>Soporte técnico 24/7 por teléfono, chat y correo; &lt; 1 h para sistema de producción caído; <strong>todas</strong> las comprobaciones de Trusted Advisor; AWS Support API.</td></tr>
-        <tr><td><strong>Enterprise On-Ramp</strong></td><td>&lt; 30 min para sistema crítico caído; grupo de TAM (Technical Account Managers); Concierge de facturación.</td></tr>
-        <tr><td><strong>Enterprise</strong></td><td>&lt; 15 min para sistema crítico caído; <strong>TAM designado</strong>; Concierge; gestión de eventos de infraestructura; revisiones Well-Architected.</td></tr>
+        <tr><td><strong>Developer</strong></td><td>Soporte técnico por correo en horario laboral; respuesta menos de 12 horas para sistema dañado. Ideal para pruebas.</td></tr>
+        <tr><td><strong>Business</strong></td><td>Soporte técnico 24/7 por teléfono, chat y correo; menos de 1 hora para sistema de producción caído; <strong>todas</strong> las comprobaciones de Trusted Advisor; AWS Support API.</td></tr>
+        <tr><td><strong>Enterprise On-Ramp</strong></td><td>menos de 30 minutos para sistema crítico caído; grupo de TAM (Technical Account Managers); Concierge de facturación.</td></tr>
+        <tr><td><strong>Enterprise</strong></td><td>menos de 15 minutos para sistema crítico caído; <strong>TAM designado</strong>; Concierge; gestión de eventos de infraestructura; revisiones Well-Architected.</td></tr>
       </table>
       <h3>Otros recursos</h3>
       <ul>
@@ -537,7 +537,7 @@ window.LESSONS = [
         <li><strong>AWS Professional Services:</strong> equipo de expertos de AWS para proyectos.</li>
         <li><strong>AWS Solutions Architects, AWS IQ y AWS Training and Certification</strong> (Skill Builder).</li>
       </ul>`,
-    keyPoints: ['Business = soporte 24/7 y Trusted Advisor completo', 'Enterprise = TAM designado y < 15 min', 'Enterprise On-Ramp = grupo de TAM y < 30 min', 'Marketplace = software de terceros', 'APN = socios'],
+    keyPoints: ['Business: soporte 24/7 y Trusted Advisor completo', 'Enterprise: TAM designado y respuesta en menos de 15 minutos', 'Enterprise On-Ramp: grupo de TAM y respuesta en menos de 30 minutos', 'Marketplace: software de terceros', 'APN: red de socios'],
     tip: 'TAM designado solo en Enterprise. Si piden el plan más económico con acceso telefónico 24/7, la respuesta es Business.'
   }
 ];

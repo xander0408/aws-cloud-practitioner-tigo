@@ -12,10 +12,25 @@
   QUESTIONS.forEach(q => { q.d = LESSON[q.l].d; });
   const Q = Object.fromEntries(QUESTIONS.map(q => [q.id, q]));
 
+  const FULL_COUNT = { 1: 16, 2: 20, 3: 22, 4: 7 };
+  const seededShuffle = (arr, seed) => {
+    const rand = () => { seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+    const a = [...arr];
+    for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+    return a;
+  };
+  // Los 3 simulacros completos no comparten preguntas: cada dominio necesita al menos 3 veces su cuota en el banco.
+  const FULL_SETS = [0, 1, 2].map(k => Object.entries(FULL_COUNT).flatMap(([d, n]) =>
+    seededShuffle(QUESTIONS.filter(q => q.d === +d).map(q => q.id), 2026 + +d).slice(k * n, (k + 1) * n)));
+  const FULL_TYPES = ['full1', 'full2', 'full3'];
   const EXAMS = {
-    full: { title: 'Simulacro completo CLF-C02', count: { 1: 16, 2: 20, 3: 22, 4: 7 }, minutes: 90 },
+    full1: { title: 'Simulacro completo 1', set: FULL_SETS[0], minutes: 90 },
+    full2: { title: 'Simulacro completo 2', set: FULL_SETS[1], minutes: 90 },
+    full3: { title: 'Simulacro completo 3', set: FULL_SETS[2], minutes: 90 },
     mini: { title: 'Mini simulacro diagnóstico', count: { 1: 6, 2: 8, 3: 8, 4: 3 }, minutes: 35 }
   };
+  const examSize = (cfg) => cfg.set ? cfg.set.length : Object.values(cfg.count).reduce((a, b) => a + b, 0);
+  const isFull = (type) => type === 'full' || FULL_TYPES.includes(type);
   const PASS = 700;
   const app = document.getElementById('app');
   let cleanup = null;
@@ -33,7 +48,7 @@
     tigo: 'https://tigobusiness.com/'
   };
 
-  /* ───────── Iconos ───────── */
+  /* Iconos */
   const ICONS = {
     home: '<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M10 21v-6h4v6"/>',
     book: '<path d="M2 4h7a3 3 0 0 1 3 3v14a2 2 0 0 0-2-2H2z"/><path d="M22 4h-7a3 3 0 0 0-3 3v14a2 2 0 0 1 2-2h8z"/>',
@@ -66,7 +81,7 @@
   };
   const icon = (n, cls = '') => `<svg class="ic ${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[n]}</svg>`;
 
-  /* ───────── UI utilitarios ───────── */
+  /* UI utilitarios */
   function toast(msg, type = 'ok') {
     const t = document.createElement('div');
     t.className = `toast toast-${type}`;
@@ -115,7 +130,7 @@
 
   const bar = (value, color = 'var(--tigo)') => `<div class="bar"><span style="width:${Math.min(100, value)}%;background:${color}"></span></div>`;
 
-  /* ───────── Métricas del usuario ───────── */
+  /* Métricas del usuario */
   function metrics(u) {
     const lessonsDone = u.completedLessons.length;
     const bestQuiz = (d) => Math.max(0, ...u.quizzes.filter(q => q.scope === 'd' + d).map(q => pct(q.c, q.t)));
@@ -124,23 +139,26 @@
     const lastExams = u.exams.slice(-3);
     const examAvg = lastExams.length ? lastExams.reduce((a, e) => a + e.pct, 0) / lastExams.length * 100 : 0;
     const readiness = Math.round(0.2 * (lessonsDone / LESSONS.length) * 100 + 0.3 * quizAvg + 0.5 * examAvg);
-    const fullExams = u.exams.filter(e => e.type === 'full');
+    const fullExams = u.exams.filter(e => isFull(e.type));
+    const bestOf = (type) => Math.max(0, ...u.exams.filter(e => e.type === type).map(e => e.scaled));
+    const fullOver800 = FULL_TYPES.filter(t => bestOf(t) >= 800).length;
+    const nextFull = '#/examen/' + (FULL_TYPES.find(t => bestOf(t) < 800) || 'full1');
     const bestScore = Math.max(0, ...u.exams.map(e => e.scaled));
     const steps = [
       { title: 'Diagnóstico inicial', desc: 'Haz un mini simulacro para conocer tu punto de partida.', done: u.exams.length > 0, href: '#/examen/mini', cta: 'Iniciar diagnóstico' },
       { title: 'Estudia la teoría', desc: `Completa las ${LESSONS.length} lecciones de los 4 dominios (${lessonsDone}/${LESSONS.length}).`, done: lessonsDone === LESSONS.length, href: '#/aprender', cta: 'Ir a las lecciones', progress: pct(lessonsDone, LESSONS.length) },
       { title: 'Domina los quizzes', desc: `Obtén 80 % o más en el quiz de cada dominio (${domainQuiz.filter(v => v >= 80).length}/4).`, done: domainQuiz.every(v => v >= 80), href: '#/aprender', cta: 'Practicar quizzes', progress: domainQuiz.filter(v => v >= 80).length * 25 },
-      { title: 'Aprueba un simulacro completo', desc: '65 preguntas en 90 minutos con 700 puntos o más.', done: fullExams.some(e => e.passed), href: '#/examen/full', cta: 'Iniciar simulacro' },
-      { title: 'Consolida tu preparación', desc: `Obtén 800 o más en 2 simulacros completos (${Math.min(2, fullExams.filter(e => e.scaled >= 800).length)}/2).`, done: fullExams.filter(e => e.scaled >= 800).length >= 2, href: '#/examen/full', cta: 'Nuevo simulacro' },
+      { title: 'Aprueba un simulacro completo', desc: '65 preguntas en 90 minutos con 700 puntos o más.', done: fullExams.some(e => e.passed), href: nextFull, cta: 'Iniciar simulacro' },
+      { title: 'Consolida tu preparación', desc: `Obtén 800 o más en los 3 simulacros completos (${fullOver800}/3).`, done: fullOver800 === 3, href: nextFull, cta: 'Siguiente simulacro' },
       { title: 'Agenda tu examen oficial', desc: 'Programa el examen AWS Certified Cloud Practitioner en Pearson VUE (en línea o presencial).', done: false, href: LINKS.schedule, cta: 'Agendar examen', external: true }
     ];
     const currentStep = steps.findIndex(s => !s.done);
-    return { lessonsDone, domainQuiz, readiness, bestScore, steps, currentStep, fullExams };
+    return { lessonsDone, domainQuiz, readiness, bestScore, steps, currentStep, fullExams, bestOf };
   }
 
   const readinessLabel = (r) => r >= 85 ? ['Listo para certificarte', 'ok'] : r >= 70 ? ['Casi listo', 'aws'] : r >= 40 ? ['En progreso', 'tigo'] : ['Iniciando el camino', 'muted'];
 
-  /* ───────── Layout ───────── */
+  /* Layout */
   const NAV = [
     ['inicio', 'home', 'Mi ruta'],
     ['aprender', 'book', 'Aprender'],
@@ -185,8 +203,8 @@
         <main class="content ${sameView ? 'no-anim' : ''}" id="main">${content}</main>
       </div>
       <footer class="footer">
-        <span>© ${new Date().getFullYear()} Tigo Business · Programa de orientación hacia la certificación AWS.</span>
-        <span>AWS, Amazon Web Services y sus logotipos son marcas de Amazon.com, Inc. o sus afiliadas. Material de estudio no oficial.</span>
+        <span>Academia Cloud Practitioner ${new Date().getFullYear()} | Tigo Business</span>
+        <span>Tigo Business te acompaña en tu camino hacia la nube y la certificación AWS.</span>
       </footer>`;
     $('#logout').onclick = async () => {
       if (await modal({ title: 'Cerrar sesión', body: '<p>¿Deseas salir de la plataforma? Tu progreso queda guardado.</p>', confirm: 'Salir' })) {
@@ -198,7 +216,7 @@
     if (!sameView || top) window.scrollTo(0, 0);
   }
 
-  /* ───────── Autenticación ───────── */
+  /* Autenticación */
   function viewAuth(mode) {
     const isLogin = mode === 'login';
     app.innerHTML = `
@@ -211,12 +229,12 @@
             <ul class="auth-steps">
               <li><span>1</span><div><strong>Teoría guiada</strong><small>${LESSONS.length} lecciones de los 4 dominios oficiales</small></div></li>
               <li><span>2</span><div><strong>Quizzes interactivos</strong><small>Retroalimentación inmediata con explicaciones</small></div></li>
-              <li><span>3</span><div><strong>Simulacros cronometrados</strong><small>65 preguntas · 90 minutos · puntaje de 100 a 1000</small></div></li>
+              <li><span>3</span><div><strong>Simulacros de examen</strong><small>3 exámenes completos de 65 preguntas en 90 minutos, como el examen real</small></div></li>
             </ul>
-            <div class="auth-stats">
-              <div><strong>${QUESTIONS.length}+</strong><small>preguntas</small></div>
-              <div><strong>4</strong><small>dominios</small></div>
-              <div><strong>700</strong><small>puntaje para aprobar</small></div>
+            <div class="auth-badges">
+              <span>${icon('check')} Contenido alineado a la guía oficial CLF-C02</span>
+              <span>${icon('check')} Acompañamiento de Tigo Business</span>
+              <span>${icon('check')} Accede desde cualquier dispositivo</span>
             </div>
           </div>
         </section>
@@ -265,17 +283,17 @@
     };
   }
 
-  /* ───────── Inicio / Ruta ───────── */
+  /* Inicio / Ruta */
   function viewHome() {
     const u = Store.current();
     const m = metrics(u);
     const [rLabel, rClass] = readinessLabel(m.readiness);
     const next = m.steps[m.currentStep];
-    const inProgress = Store.getExam();
+    const inProgress = activeExam();
     shell('inicio', `
       ${inProgress ? `
         <div class="banner">
-          ${icon('clock')}<div><strong>Tienes un simulacro en curso.</strong> ${esc(inProgress.title)} · ${Object.keys(inProgress.answers).length}/${inProgress.qids.length} respondidas.</div>
+          ${icon('clock')}<div><strong>Tienes un simulacro en curso.</strong> ${esc(inProgress.title)} | ${Object.keys(inProgress.answers).length}/${inProgress.qids.length} respondidas.</div>
           <a class="btn btn-aws btn-sm" href="#/examen/${inProgress.type}">Continuar</a>
         </div>` : ''}
       <section class="hero-card">
@@ -296,7 +314,7 @@
         <div class="stat">${icon('book')}<div><strong>${m.lessonsDone}/${LESSONS.length}</strong><small>Lecciones completadas</small></div></div>
         <div class="stat">${icon('quiz')}<div><strong>${u.quizzes.length}</strong><small>Quizzes realizados</small></div></div>
         <div class="stat">${icon('clock')}<div><strong>${u.exams.length}</strong><small>Simulacros realizados</small></div></div>
-        <div class="stat">${icon('trophy')}<div><strong>${m.bestScore || '—'}</strong><small>Mejor puntaje</small></div></div>
+        <div class="stat">${icon('trophy')}<div><strong>${m.bestScore || '-'}</strong><small>Mejor puntaje</small></div></div>
       </div>
 
       <div class="grid-2-1">
@@ -328,7 +346,7 @@
                   <div class="domain-info">
                     <div class="domain-top"><strong>D${d.id}. ${esc(d.name)}</strong><span>${d.weight}%</span></div>
                     ${bar(s.t ? pct(s.c, s.t) : 0, d.color)}
-                    <small>${done}/${lessons.length} lecciones · Precisión ${s.t ? pct(s.c, s.t) + '%' : 'sin datos'} · Mejor quiz ${m.domainQuiz[d.id - 1]}%</small>
+                    <small>${done}/${lessons.length} lecciones | Precisión ${s.t ? pct(s.c, s.t) + '%' : 'sin datos'} | Mejor quiz ${m.domainQuiz[d.id - 1]}%</small>
                   </div>
                 </a>`;
             }).join('')}
@@ -343,7 +361,7 @@
       </div>`);
   }
 
-  /* ───────── Aprender ───────── */
+  /* Aprender */
   function viewLearn() {
     const u = Store.current();
     shell('aprender', `
@@ -360,13 +378,13 @@
           <div class="domain-header">
             <div class="domain-ico lg" style="background:${d.color}1a;color:${d.color}">${icon(d.icon)}</div>
             <div class="grow">
-              <span class="eyebrow">Dominio ${d.id} · ${d.weight}% del examen</span>
+              <span class="eyebrow">Dominio ${d.id} | ${d.weight}% del examen</span>
               <h2>${esc(d.name)}</h2>
               <div class="inline-progress">${bar(pct(done, lessons.length), d.color)}<small>${done}/${lessons.length} lecciones</small></div>
             </div>
             <div class="domain-cta">
               <a class="btn btn-primary" href="#/quiz/d${d.id}">${icon('quiz')} Quiz del dominio</a>
-              <small class="muted">Mejor resultado: ${best ? best + '%' : '—'}</small>
+              <small class="muted">Mejor resultado: ${best ? best + '%' : '-'}</small>
             </div>
           </div>
           <div class="lesson-grid">
@@ -378,7 +396,7 @@
                 <div>
                   <strong>${esc(l.title)}</strong>
                   <p>${esc(l.summary)}</p>
-                  <small>${icon('clock')} ${l.minutes} min · ${QUESTIONS.filter(q => q.l === l.id).length} preguntas</small>
+                  <small>${icon('clock')} ${l.minutes} min | ${QUESTIONS.filter(q => q.l === l.id).length} preguntas</small>
                 </div>
               </a>`;
             }).join('')}
@@ -401,7 +419,7 @@
       <nav class="crumbs"><a href="#/aprender">Aprender</a> ${icon('right')} <a href="#/aprender#d${d.id}">Dominio ${d.id}</a> ${icon('right')} <span>${esc(l.title)}</span></nav>
       <article class="card lesson">
         <header class="lesson-head" style="--c:${d.color}">
-          <span class="eyebrow">Dominio ${d.id} · ${esc(d.name)}</span>
+          <span class="eyebrow">Dominio ${d.id} | ${esc(d.name)}</span>
           <h1>${esc(l.title)}</h1>
           <div class="lesson-meta"><span>${icon('clock')} ${l.minutes} min de lectura</span><span>${icon('quiz')} ${QUESTIONS.filter(q => q.l === id).length} preguntas de práctica</span>${isDone ? `<span class="pill pill-ok">${icon('check')} Completada</span>` : ''}</div>
         </header>
@@ -428,7 +446,7 @@
     };
   }
 
-  /* ───────── Quiz ───────── */
+  /* Quiz */
   function buildQuiz(scope) {
     const u = Store.current();
     let pool, title, back;
@@ -542,23 +560,31 @@
     render();
   }
 
-  /* ───────── Simulacros ───────── */
+  /* Simulacros */
   function viewExams() {
     const u = Store.current();
-    const inProgress = Store.getExam();
+    const inProgress = activeExam();
+    const m = metrics(u);
     shell('simulacros', `
       <div class="page-head"><div><span class="eyebrow">Práctica</span><h1>Simulacros de examen</h1>
-      <p class="muted">Practica en condiciones reales: tiempo límite, marcado para revisión y puntaje escalado como en el examen oficial.</p></div></div>
+      <p class="muted">Tres exámenes completos y diferentes entre sí, en condiciones reales: tiempo límite, marcado para revisión y puntaje escalado como en el examen oficial.</p></div></div>
       ${inProgress ? `<div class="banner">${icon('clock')}<div><strong>Simulacro en curso:</strong> ${esc(inProgress.title)}</div><a class="btn btn-aws btn-sm" href="#/examen/${inProgress.type}">Continuar</a></div>` : ''}
+      <div class="exam-cards full-row">
+        ${FULL_TYPES.map((t, i) => {
+          const tries = u.exams.filter(e => e.type === t).length;
+          const best = m.bestOf(t);
+          return `
+          <article class="exam-card featured">
+            <div class="exam-badge">${best >= PASS ? 'Aprobado' : tries ? `${tries} ${tries === 1 ? 'intento' : 'intentos'}` : 'Nuevo'}</div>
+            ${icon('trophy', 'big')}
+            <h2>Simulacro completo ${i + 1}</h2>
+            <p>Examen CLF-C02 con preguntas propias, distintas a las de los otros simulacros.</p>
+            <ul><li>${icon('quiz')} ${EXAMS[t].set.length} preguntas</li><li>${icon('clock')} 90 minutos</li><li>${icon('target')} Mejor puntaje: ${best || 'sin intentos'}</li></ul>
+            <a class="btn btn-aws btn-block" href="#/examen/${t}">${icon('play')} ${tries ? 'Volver a presentar' : 'Iniciar simulacro'}</a>
+          </article>`;
+        }).join('')}
+      </div>
       <div class="exam-cards">
-        <article class="exam-card featured">
-          <div class="exam-badge">Recomendado</div>
-          ${icon('trophy', 'big')}
-          <h2>Simulacro completo</h2>
-          <p>Réplica del examen CLF-C02 con la distribución oficial de dominios.</p>
-          <ul><li>${icon('quiz')} 65 preguntas</li><li>${icon('clock')} 90 minutos</li><li>${icon('target')} Aprobación: 700/1000</li></ul>
-          <a class="btn btn-aws btn-block" href="#/examen/full">${icon('play')} Iniciar simulacro</a>
-        </article>
         <article class="exam-card">
           ${icon('target', 'big')}
           <h2>Mini simulacro</h2>
@@ -599,15 +625,21 @@
               <td>${e.correct}/${e.total}</td>
               <td><strong>${e.scaled}</strong></td>
               <td><span class="pill pill-${e.passed ? 'ok' : 'bad'}">${e.passed ? 'Aprobado' : 'No aprobado'}</span></td>
-              <td>${links ? `<a href="#/resultado/${i}" class="small-link">Ver detalle</a>` : `${DOMAINS.map(d => `D${d.id} ${pct(e.byDomain[d.id].c, e.byDomain[d.id].t)}%`).join(' · ')}`}</td>
+              <td>${links ? `<a href="#/resultado/${i}" class="small-link">Ver detalle</a>` : `${DOMAINS.map(d => `D${d.id} ${pct(e.byDomain[d.id].c, e.byDomain[d.id].t)}%`).join(' | ')}`}</td>
             </tr>`).join('')}
         </tbody>
       </table></div>`;
   }
 
+  function activeExam() {
+    const st = Store.getExam();
+    if (st && !EXAMS[st.type]) { Store.clearExam(); return null; }
+    return st;
+  }
+
   function newExam(type) {
     const cfg = EXAMS[type];
-    const qids = shuffle(Object.entries(cfg.count).flatMap(([d, n]) => shuffle(QUESTIONS.filter(q => q.d === +d)).slice(0, n).map(q => q.id)));
+    const qids = shuffle(cfg.set || Object.entries(cfg.count).flatMap(([d, n]) => shuffle(QUESTIONS.filter(q => q.d === +d)).slice(0, n).map(q => q.id)));
     return {
       type, title: cfg.title, qids,
       orders: Object.fromEntries(qids.map(id => [id, shuffle(Q[id].o.map((_, i) => i))])),
@@ -617,7 +649,7 @@
 
   async function viewExam(type) {
     if (!EXAMS[type]) return (location.hash = '#/simulacros');
-    let st = Store.getExam();
+    let st = activeExam();
     if (st && st.type !== type) {
       const go = await modal({ title: 'Simulacro en curso', body: `<p>Tienes un <strong>${esc(st.title)}</strong> sin terminar. ¿Deseas descartarlo e iniciar uno nuevo?</p>`, confirm: 'Descartar e iniciar', cancel: 'Continuar el actual', danger: true });
       if (!go) return (location.hash = '#/examen/' + st.type);
@@ -629,7 +661,7 @@
       const start = await modal({
         title: cfg.title,
         body: `<ul class="modal-list">
-          <li>${icon('quiz')} <span><strong>${Object.values(cfg.count).reduce((a, b) => a + b)}</strong> preguntas de opción múltiple y respuesta múltiple</span></li>
+          <li>${icon('quiz')} <span><strong>${examSize(cfg)}</strong> preguntas de opción múltiple y respuesta múltiple</span></li>
           <li>${icon('clock')} <span><strong>${cfg.minutes} minutos</strong>. Al terminar el tiempo el examen se envía automáticamente.</span></li>
           <li>${icon('flag')} <span>Puedes <strong>marcar preguntas</strong> para revisarlas antes de enviar.</span></li>
           <li>${icon('target')} <span>Puntaje escalado de 100 a 1000. Se aprueba con <strong>700</strong>.</span></li>
@@ -761,7 +793,7 @@
     cleanup = () => clearInterval(timer);
   }
 
-  /* ───────── Resultados ───────── */
+  /* Resultados */
   function viewResult(idx) {
     const u = Store.current();
     const e = u.exams[+idx];
@@ -781,7 +813,7 @@
             <div>
               <span class="pill pill-${e.passed ? 'ok' : 'bad'} lg">${e.passed ? `${icon('trophy')} APROBADO` : 'NO APROBADO'}</span>
               <h1>${e.scaled} <small>/ 1000</small></h1>
-              <p>${e.correct} de ${e.total} correctas (${Math.round(e.pct * 100)} %) · Tiempo: ${fmtTime(e.durationSec)} · ${fmtDate(e.date)}</p>
+              <p>${e.correct} de ${e.total} correctas (${Math.round(e.pct * 100)} %) | Tiempo: ${fmtTime(e.durationSec)} | ${fmtDate(e.date)}</p>
               <p class="muted">Puntaje mínimo para aprobar: 700. El puntaje es una aproximación al escalado oficial de AWS.</p>
             </div>
           </div>
@@ -792,7 +824,7 @@
             ${DOMAINS.map(d => {
               const s = e.byDomain[d.id], p = pct(s.c, s.t);
               return `<div class="dom-result">
-                <div class="domain-top"><strong>D${d.id}. ${esc(d.name)}</strong><span>${s.c}/${s.t} · ${p}%</span></div>
+                <div class="domain-top"><strong>D${d.id}. ${esc(d.name)}</strong><span>${s.c}/${s.t} | ${p}%</span></div>
                 ${bar(p, p >= 70 ? 'var(--ok)' : p >= 50 ? 'var(--aws)' : 'var(--bad)')}
               </div>`;
             }).join('')}
@@ -822,7 +854,7 @@
               <details class="review ${x.ok ? 'ok' : 'bad'}">
                 <summary>
                   <span class="rv-icon">${icon(x.ok ? 'check' : 'x')}</span>
-                  <span class="rv-text"><small>Pregunta ${x.i + 1} · Dominio ${x.q.d}${x.flagged ? ' · Marcada' : ''}</small>${esc(x.q.q)}</span>
+                  <span class="rv-text"><small>Pregunta ${x.i + 1} | Dominio ${x.q.d}${x.flagged ? ' | Marcada' : ''}</small>${esc(x.q.q)}</span>
                   ${icon('right', 'rv-chev')}
                 </summary>
                 ${optionList(x.q, e.orders[x.id], x.sel, { checked: true })}
@@ -835,7 +867,7 @@
     render();
   }
 
-  /* ───────── Progreso ───────── */
+  /* Progreso */
   function chart(exams) {
     if (exams.length < 1) return '<p class="muted">Completa simulacros para ver tu evolución.</p>';
     const W = 640, H = 220, P = 36;
@@ -847,7 +879,7 @@
         ${[100, 400, 700, 1000].map(v => `<line x1="${P}" x2="${W - P}" y1="${y(v)}" y2="${y(v)}" class="${v === 700 ? 'pass-line' : 'grid-line'}"/><text x="${P - 6}" y="${y(v) + 4}" text-anchor="end">${v}</text>`).join('')}
         <text x="${W - P}" y="${y(700) - 6}" text-anchor="end" class="pass-label">Aprobación 700</text>
         <polyline points="${pts}" class="line"/>
-        ${exams.map((e, i) => `<circle cx="${x(i)}" cy="${y(e.scaled)}" r="5" class="${e.passed ? 'pt-ok' : 'pt-bad'}"><title>${e.scaled} · ${fmtDate(e.date)}</title></circle>`).join('')}
+        ${exams.map((e, i) => `<circle cx="${x(i)}" cy="${y(e.scaled)}" r="5" class="${e.passed ? 'pt-ok' : 'pt-bad'}"><title>${e.scaled} | ${fmtDate(e.date)}</title></circle>`).join('')}
       </svg>`;
   }
 
@@ -868,13 +900,13 @@
         <div class="stat">${icon('target')}<div><strong>${m.readiness}%</strong><small>Índice de preparación</small></div></div>
         <div class="stat">${icon('quiz')}<div><strong>${totalAns}</strong><small>Preguntas respondidas</small></div></div>
         <div class="stat">${icon('check')}<div><strong>${pct(totalOk, totalAns)}%</strong><small>Precisión global</small></div></div>
-        <div class="stat">${icon('trophy')}<div><strong>${m.bestScore || '—'}</strong><small>Mejor simulacro</small></div></div>
+        <div class="stat">${icon('trophy')}<div><strong>${m.bestScore || '-'}</strong><small>Mejor simulacro</small></div></div>
       </div>
       <section class="card"><div class="card-head"><h2>${icon('chart')} Evolución en simulacros</h2></div>${chart(u.exams)}</section>
       <div class="grid-2">
         <section class="card">
           <div class="card-head"><h2>${icon('grid')} Precisión por dominio</h2></div>
-          ${DOMAINS.map(d => { const s = u.stats[d.id]; return `<div class="dom-result"><div class="domain-top"><strong>D${d.id}. ${esc(d.name)}</strong><span>${s.c}/${s.t} · ${pct(s.c, s.t)}%</span></div>${bar(pct(s.c, s.t), d.color)}</div>`; }).join('')}
+          ${DOMAINS.map(d => { const s = u.stats[d.id]; return `<div class="dom-result"><div class="domain-top"><strong>D${d.id}. ${esc(d.name)}</strong><span>${s.c}/${s.t} | ${pct(s.c, s.t)}%</span></div>${bar(pct(s.c, s.t), d.color)}</div>`; }).join('')}
         </section>
         <section class="card">
           <div class="card-head"><h2>${icon('quiz')} Últimos quizzes</h2></div>
@@ -899,13 +931,13 @@
     };
   }
 
-  /* ───────── Recursos ───────── */
+  /* Recursos */
   function viewResources() {
     const res = [
       ['Página oficial de la certificación', 'Requisitos, costo, idiomas y registro.', LINKS.exam],
       ['Guía oficial del examen CLF-C02', 'Dominios, tareas y servicios dentro del alcance.', LINKS.guide],
       ['AWS Skill Builder', 'Cursos gratuitos y de pago, laboratorios y exámenes de práctica oficiales.', LINKS.skillbuilder],
-      ['AWS Cloud Practitioner Essentials', 'Curso fundamental gratuito de AWS (≈ 6 horas).', LINKS.essentials],
+      ['AWS Cloud Practitioner Essentials', 'Curso fundamental gratuito de AWS (aproximadamente 6 horas).', LINKS.essentials],
       ['AWS Well-Architected Framework', 'Los 6 pilares y buenas prácticas.', LINKS.wellarch],
       ['Whitepaper: Overview of AWS', 'Resumen oficial de todos los servicios.', LINKS.overview],
       ['AWS Pricing Calculator', 'Practica estimando costos de arquitecturas.', LINKS.calculator],
@@ -954,12 +986,12 @@
       </div>`);
   }
 
-  /* ───────── Administración ───────── */
+  /* Administración */
   const daysAgo = (ts) => { const d = Math.floor((Date.now() - ts) / 86400000); return d <= 0 ? 'Hoy' : d === 1 ? 'Ayer' : `Hace ${d} días`; };
 
   async function viewAdmin(id) {
     if (!Store.isAdmin()) return (location.hash = '#/inicio');
-    shell('admin', `<div class="card empty">${icon('users')}<h2>Cargando usuarios…</h2></div>`);
+    shell('admin', `<div class="card empty">${icon('users')}<h2>Cargando usuarios...</h2></div>`);
     let users;
     const hash = location.hash;
     try {
@@ -1006,11 +1038,11 @@
         return `
           <tr class="clickable" data-id="${u.id}">
             <td><strong>${esc(u.name)}</strong>${u.role === 'admin' ? ' <span class="pill pill-tigo">Admin</span>' : ''}<br><small class="muted">${esc(u.email)}</small></td>
-            <td>${esc(u.company || '—')}</td>
+            <td>${esc(u.company || '-')}</td>
             <td>${m.lessonsDone}/${LESSONS.length}</td>
             <td>${u.quizzes.length}</td>
             <td>${u.exams.length}</td>
-            <td>${m.bestScore ? `<strong>${m.bestScore}</strong>` : '—'}</td>
+            <td>${m.bestScore ? `<strong>${m.bestScore}</strong>` : '-'}</td>
             <td><span class="pill pill-${cls}" title="${label}">${m.readiness}%</span></td>
             <td>${daysAgo(u.lastActive)}</td>
           </tr>`;
@@ -1046,8 +1078,8 @@
         <div class="avatar lg">${esc(u.name.split(/\s+/).map(p => p[0]).slice(0, 2).join('').toUpperCase())}</div>
         <div class="grow">
           <h1>${esc(u.name)}</h1>
-          <p class="muted">${esc(u.email)}${u.company ? ' · ' + esc(u.company) : ''}</p>
-          <p class="muted">Registrado el ${fmtDate(u.createdAt)} · Última actividad: ${daysAgo(u.lastActive)}</p>
+          <p class="muted">${esc(u.email)}${u.company ? ' | ' + esc(u.company) : ''}</p>
+          <p class="muted">Registrado el ${fmtDate(u.createdAt)} | Última actividad: ${daysAgo(u.lastActive)}</p>
         </div>
         <div class="hero-ring plain">${ring(m.readiness, 120, 12)}<span class="pill pill-${cls}">${label}</span></div>
       </section>
@@ -1055,7 +1087,7 @@
         <div class="stat">${icon('book')}<div><strong>${m.lessonsDone}/${LESSONS.length}</strong><small>Lecciones completadas</small></div></div>
         <div class="stat">${icon('quiz')}<div><strong>${u.quizzes.length}</strong><small>Quizzes realizados</small></div></div>
         <div class="stat">${icon('clock')}<div><strong>${u.exams.length}</strong><small>Simulacros realizados</small></div></div>
-        <div class="stat">${icon('trophy')}<div><strong>${m.bestScore || '—'}</strong><small>Mejor puntaje</small></div></div>
+        <div class="stat">${icon('trophy')}<div><strong>${m.bestScore || '-'}</strong><small>Mejor puntaje</small></div></div>
       </div>
       <div class="grid-2">
         <section class="card">
@@ -1066,14 +1098,14 @@
         </section>
         <section class="card">
           <div class="card-head"><h2>${icon('grid')} Precisión por dominio</h2></div>
-          ${DOMAINS.map(d => { const s = u.stats[d.id]; return `<div class="dom-result"><div class="domain-top"><strong>D${d.id}. ${esc(d.name)}</strong><span>${s.c}/${s.t} · ${pct(s.c, s.t)}%</span></div>${bar(pct(s.c, s.t), d.color)}</div>`; }).join('')}
+          ${DOMAINS.map(d => { const s = u.stats[d.id]; return `<div class="dom-result"><div class="domain-top"><strong>D${d.id}. ${esc(d.name)}</strong><span>${s.c}/${s.t} | ${pct(s.c, s.t)}%</span></div>${bar(pct(s.c, s.t), d.color)}</div>`; }).join('')}
         </section>
       </div>
       <section class="card"><div class="card-head"><h2>${icon('chart')} Evolución en simulacros</h2></div>${chart(u.exams)}</section>
       <section class="card"><div class="card-head"><h2>${icon('clock')} Historial de simulacros</h2></div>${u.exams.length ? examTable(u, false) : '<p class="muted">Aún no ha realizado simulacros.</p>'}</section>`);
   }
 
-  /* ───────── Router ───────── */
+  /* Router */
   function router() {
     if (cleanup) { cleanup(); cleanup = null; }
     document.body.classList.remove('nav-open');

@@ -1,4 +1,4 @@
--- Ejecutar una sola vez en Supabase → SQL Editor → New query → Run.
+-- Ejecutar una sola vez en Supabase, SQL Editor, New query, Run.
 
 create table if not exists public.profiles (
   id uuid primary key references auth.users (id) on delete cascade,

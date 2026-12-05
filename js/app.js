@@ -287,11 +287,6 @@
               <li><span>2</span><div><strong>Quizzes interactivos</strong><small>Retroalimentación inmediata con explicaciones</small></div></li>
               <li><span>3</span><div><strong>Simulacros de examen</strong><small>3 exámenes completos de 65 preguntas en 90 minutos, como el examen real</small></div></li>
             </ul>
-            <div class="auth-badges">
-              <span>${icon('check')} Contenido alineado a la guía oficial CLF-C02</span>
-              <span>${icon('check')} Acompañamiento de Tigo Business</span>
-              <span>${icon('check')} Accede desde cualquier dispositivo</span>
-            </div>
           </div>
         </section>
         <section class="auth-panel">

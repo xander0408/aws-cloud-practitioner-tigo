@@ -129,9 +129,6 @@ small { font-size: .8rem; }
 .auth-steps li { display: flex; gap: 1rem; align-items: center; padding: .9rem 1rem; border-radius: 14px; background: rgba(255, 255, 255, .08); border: 1px solid rgba(255, 255, 255, .12); backdrop-filter: blur(6px); }
 .auth-steps span { width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; font-weight: 800; background: var(--aws); color: var(--ink); flex-shrink: 0; }
 .auth-steps small { display: block; color: rgba(255, 255, 255, .7); }
-.auth-badges { display: flex; flex-wrap: wrap; gap: .6rem; }
-.auth-badges span { display: inline-flex; align-items: center; gap: .4rem; padding: .45rem .8rem; border-radius: 999px; font-size: .85rem; background: rgba(255, 255, 255, .1); border: 1px solid rgba(255, 255, 255, .18); }
-.auth-badges .ic { width: 15px; height: 15px; color: var(--aws); }
 .auth-panel { display: grid; place-items: center; padding: 2rem; background: #fff; }
 .auth-card { width: 100%; max-width: 410px; }
 .auth-logos { display: flex; align-items: center; gap: 1rem; margin-bottom: 2rem; }
